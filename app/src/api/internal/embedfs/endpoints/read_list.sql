@@ -1,0 +1,1 @@
+SELECT bene_sk FROM attribution;

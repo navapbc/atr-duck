@@ -1,0 +1,46 @@
+info:
+  name: atr member add
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: "{{scheme}}://{{host}}:{{port}}/v1/atr/member-add"
+  headers:
+    - name: x-api-key
+      value: "{{api-key-admin}}"
+  body:
+    type: json
+    data: |-
+      {
+        "uuid": "78ea0149-285e-484e-ac06-b780a237d896",
+        "bene_sk": "{{benesk}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const fruit = ["apple", "banana", "cherry", "dragonfruit", "elderberry"];
+        const cars = ["nissan", "hyundai", "toyota", "ford", "gmc"]
+        const desk = ["minidisc", "duck", "mouse", "screwdriver", "indexcards", "cable", "paintkey", "phone", "sharpie"]
+
+        function getRandomWord(wordList) {
+          const randomIndex = Math.floor(Math.random() * wordList.length);
+          return wordList[randomIndex];
+        }
+
+        bru.setVar("benesk", 
+                  getRandomWord(fruit) + 
+                   "-" + 
+                   getRandomWord(cars) + 
+                   "-" + 
+                   getRandomWord(desk)
+                  );
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
