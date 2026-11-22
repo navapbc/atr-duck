@@ -23,6 +23,7 @@ type Metabase struct {
 	filename string
 	Context  context.Context
 	db       *sql.DB
+	tx       *sql.Tx
 	location FilesystemLocation
 	openMode MetabaseOpenMode
 }
@@ -56,6 +57,7 @@ func NewMetabase(kind MetaType, filename string) (*Metabase, error) {
 		Kind:     kind,
 		Context:  context.Background(),
 		db:       nil,
+		tx:       nil,
 		path:     getPath(kind),
 		filename: filename,
 	}, nil
@@ -67,6 +69,7 @@ func NewMemDatabase() (*Metabase, error) {
 		Kind:     Memory,
 		Context:  context.Background(),
 		db:       nil,
+		tx:       nil,
 		path:     getPath(Memory),
 		filename: ":memory:",
 	}, nil
@@ -78,6 +81,7 @@ func NewLakeDatabase(config MetaParams) (*Metabase, error) {
 		Kind:    Lake,
 		Context: context.Background(),
 		db:      nil,
+		tx:      nil,
 		path:    getPath(Lake),
 		config:  config,
 	}, nil
@@ -89,6 +93,7 @@ func NewInstanceDatabase(config MetaParams) (*Metabase, error) {
 		Kind:    Instance,
 		Context: context.Background(),
 		db:      nil,
+		tx:      nil,
 		path:    getPath(Instance),
 		config:  config,
 	}, nil

@@ -38,13 +38,26 @@ func ExecNoLock(im *Metabase, theSql string, params []embedfs.EmbeddedParam) (sq
 	)
 
 	copyQ := replacer.Replace(theSql)
-	res, err := im.GetDB().Exec(copyQ, args...)
-	if err != nil {
-		zap.L().Error("ExecContext failure",
-			zap.String("name", theSql),
-			zap.Any("params", params),
-			zap.Any("args", args),
-			zap.Error(err))
+	var res sql.Result
+	if im.tx != nil {
+		res, err = im.tx.Exec(copyQ, args...)
+		if err != nil {
+			zap.L().Error("Exec TX failure",
+				zap.String("name", theSql),
+				zap.Any("params", params),
+				zap.Any("args", args),
+				zap.Error(err))
+		}
+
+	} else {
+		res, err = im.GetDB().Exec(copyQ, args...)
+		if err != nil {
+			zap.L().Error("Exec failure",
+				zap.String("name", theSql),
+				zap.Any("params", params),
+				zap.Any("args", args),
+				zap.Error(err))
+		}
 	}
 	zap.L().Debug("executed statement", zap.String("sql", copyQ))
 	return res, err
