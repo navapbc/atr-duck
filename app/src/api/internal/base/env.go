@@ -25,7 +25,7 @@ var minimum = []string{
 	constants.ENV_PREFIX + "SERVE_HOST",
 	constants.ENV_PREFIX + "SERVE_PORT",
 	constants.ENV_PREFIX + "STORAGE_PATH",
-	constants.ENV_PREFIX + "ARCHIVE_PATH",
+	constants.ENV_PREFIX + "EXPORT_PATH",
 	constants.ENV_PREFIX + "LAKES",
 }
 

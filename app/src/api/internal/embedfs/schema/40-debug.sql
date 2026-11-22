@@ -1,1 +1,1 @@
-CALL enable_logging(storage = 'stdout');
+-- CALL enable_logging(storage = 'stdout');

@@ -25,7 +25,12 @@ func PrepareNamedArgs(theSql string, params []embedfs.EmbeddedParam) ([]any, err
 		case embedfs.EmbeddedInt:
 			coerced = append(coerced, param)
 		case embedfs.EmbeddedInt64:
-			coerced = append(coerced, param)
+			coerced = append(coerced,
+				embedfs.EmbeddedParam{
+					Name:  param.Name,
+					Value: param.Value,
+					Type:  param.Type,
+				})
 		case embedfs.EmbeddedString:
 			if param.Value == nil {
 				coerced = append(coerced, embedfs.EmbeddedParam{

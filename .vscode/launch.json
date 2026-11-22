@@ -25,7 +25,7 @@
                 "ATRDUCK_HASH_SEED": "42",
                 "ATRDUCK_PROXIES_TRUSTED": "TBD",
                 "ATRDUCK_STORAGE_PATH": "${userHome}/.atrduck/data",
-                "ATRDUCK_ARCHIVE_PATH": "${userHome}/.atrduck/archive",
+                "ATRDUCK_EXPORT_PATH": "${userHome}/.atrduck/export",
                 "ATRDUCK_LAKES": "abcd,bcde"
             }
         },

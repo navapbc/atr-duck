@@ -15,9 +15,18 @@ import (
 	"github.com/gin-contrib/pprof"
 	ginzap "github.com/gin-contrib/zap"
 	"github.com/gin-gonic/gin"
+	"github.com/jellydator/ttlcache/v3"
 
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
+)
+
+// Only used from the export module
+var snapshotCache *ttlcache.Cache[string, int64] = ttlcache.New[string, int64](
+	ttlcache.WithTTL[string, int64](constants.SNAPSHOTCACHE_MINUTES*time.Minute),
+	// Don't refresh the delay... this is a 24h cache from time of creation,
+	// not a rolling 24h cache from every touch.
+	ttlcache.WithDisableTouchOnHit[string, int64](),
 )
 
 func SetupRouter(params types.ServeParams) *gin.Engine {
@@ -50,6 +59,10 @@ func Serve(params types.ServeParams) {
 	}
 	host := viper.GetString("serve.host")
 	port := viper.GetString("serve.port")
+
+	// Start the snapshot timeout cache
+	go snapshotCache.Start()
+	defer snapshotCache.Stop()
 
 	_ = engine.Run(fmt.Sprintf("%s:%s", host, port))
 }
@@ -130,6 +143,6 @@ func addATREndpoints(rG *gin.RouterGroup) {
 
 	auth_adminV1.POST(ADD_MEMBER, AddMember)
 	auth_adminV1.POST(DELETE_MEMBER, DeleteMember)
-
+	auth_adminV1.POST(DAVINCI_EXPORT, DaVinciExport)
 	auth_adminV1.POST(READ_LIST, ReadList)
 }
