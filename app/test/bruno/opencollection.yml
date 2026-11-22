@@ -22,9 +22,9 @@ request:
       value: "8888"
     - name: scheme
       value: http
-    - name: api-key-logging
+    - name: api-key-abcd
       value: "1234567890123456123456789012345612345678901234561234567890123456"
-    - name: api-key-admin
+    - name: api-key-bcde
       value: abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh
   scripts:
     - type: before-request

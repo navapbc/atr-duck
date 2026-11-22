@@ -10,8 +10,7 @@ import (
 )
 
 type ReadListBody struct {
-	UUID  string `json:"uuid" binding:"required"`
-	State string `json:"state" binding:"required,oneof=open snap"`
+	AtrList string `json:"atr_list" binding:"required"`
 }
 
 func ReadList(c *gin.Context) {
@@ -31,42 +30,31 @@ func ReadList(c *gin.Context) {
 	var mb *metabase.Metabase
 	var err error
 
-	switch amb.State {
-	case "open":
-		cp := &metabase.OpenParams{
-			App:  app,
-			UUID: amb.UUID,
-		}
-		mb, err = metabase.NewOpenDatabase(cp)
-		if err != nil {
-			ServerError(c, err, "could not init db")
-			return
-		}
-	case "snap":
-		cp := &metabase.SnapParams{
-			App:  app,
-			UUID: amb.UUID,
-		}
-		mb, err = metabase.NewSnapDatabase(cp)
-		if err != nil {
-			ServerError(c, err, "could not init db")
-			return
-		}
-
+	cp := &metabase.LakeParams{
+		App: app,
 	}
-	err = mb.Open(metabase.OpenExistingOnly)
+	mb, err = metabase.NewLakeDatabase(cp)
+	if err != nil {
+		ServerError(c, err, "could not init db")
+		return
+	}
+	err = mb.Open(metabase.OpenLake)
 	if err != nil {
 		ServerError(c, err, "could not open db")
 		return
 	}
 
 	rows, err := metabase.Query(mb, embedfs.EmbeddedEndpoints.GetOrPanic("read_list"),
-		[]embedfs.EmbeddedParam{})
+		[]embedfs.EmbeddedParam{
+			{Name: "atr_list", Value: string(amb.AtrList), Type: embedfs.EmbeddedString},
+		})
 	if err != nil {
 		ServerError(c, err, "error reading list")
+		return
 	}
 	if rows.Err() != nil {
 		ServerError(c, err, "error reading rows")
+		return
 	}
 
 	benes := make([]string, 0)
@@ -78,7 +66,6 @@ func ReadList(c *gin.Context) {
 	mb.Close()
 
 	GenericResponse(c, "read list", types.M{
-		"state": amb.State,
 		"benes": benes,
 	})
 }

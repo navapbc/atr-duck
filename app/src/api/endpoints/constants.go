@@ -17,7 +17,8 @@ const SUMMARY_CREATE = "/summary/create"
 const SUMMARY_CLEAR = "/summary/wipe"
 
 const CREATE_LIST = "/atr/list-create"
-const ADD_MEMBER = "/atr/member-add"
+const ADD_MEMBER = "/Group/:id/$member-add"
+const DELETE_MEMBER = "/Group/:id/$member-remove"
 const READ_LIST = "/atr/list-read"
 const SNAPSHOT_LIST = "/atr/list-snap"
 

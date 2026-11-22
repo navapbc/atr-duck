@@ -1,5 +1,15 @@
-INSERT INTO attribution (
-  inserted, key_id, bene_sk
+INSERT INTO lake.attribution (
+  keyId, 
+  groupId, 
+  memberId, 
+  patientReference,
+  providerReference,
+  attributionPeriod
 ) VALUES (
-  NOW(), $key_id, $bene_sk
+  $keyId,
+  $groupId,
+  $memberId,
+  $patientReference,
+  $providerReference,
+  $attributionPeriod
 )

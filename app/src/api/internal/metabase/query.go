@@ -4,16 +4,19 @@ import (
 	"database/sql"
 
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/embedfs"
+	_ "github.com/duckdb/duckdb-go/v2"
 	"go.uber.org/zap"
 )
 
-//  #######  ##     ## ######## ########  ##    ##
+//	#######  ##     ## ######## ########  ##    ##
+//
 // ##     ## ##     ## ##       ##     ##  ##  ##
 // ##     ## ##     ## ##       ##     ##   ####
 // ##     ## ##     ## ######   ########     ##
 // ##  ## ## ##     ## ##       ##   ##      ##
 // ##    ##  ##     ## ##       ##    ##     ##
-//  ##### ##  #######  ######## ##     ##    ##
+//
+//	##### ##  #######  ######## ##     ##    ##
 
 func Query(m *Metabase, theSql string, params []embedfs.EmbeddedParam) (*sql.Rows, error) {
 
@@ -30,7 +33,10 @@ func QueryNoLock(m *Metabase, theSql string, params []embedfs.EmbeddedParam) (*s
 		zap.L().Error("error in PrepareNamedArgs", zap.Error(err))
 		return nil, err
 	}
-	res, err := m.GetDB().Query(theSql, args)
+	zap.L().Debug("running query", zap.String("q", theSql), zap.Any("args", args))
+	// res, err := m.GetDB().Query(theSql, args)
+
+	res, err := m.GetDB().Query(theSql, args...)
 	if err != nil {
 		return nil, err
 	}

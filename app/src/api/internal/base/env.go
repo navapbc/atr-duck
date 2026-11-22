@@ -17,15 +17,16 @@ import (
 var LiveKeys []types.ApiKey = make([]types.ApiKey, 0)
 
 var minimum = []string{
-	"ITSLOG_BUFFER_FLUSHWAITSEC",
-	"ITSLOG_BUFFER_LENGTH",
-	"ITSLOG_GINMODE",
-	"ITSLOG_ZAPMODE",
-	"ITSLOG_PROXIES_TRUSTED",
-	"ITSLOG_SERVE_HOST",
-	"ITSLOG_SERVE_PORT",
-	"ITSLOG_STORAGE_PATH",
-	"ITSLOG_ARCHIVE_PATH",
+	constants.ENV_PREFIX + "BUFFER_FLUSHWAITSEC",
+	constants.ENV_PREFIX + "BUFFER_LENGTH",
+	constants.ENV_PREFIX + "GINMODE",
+	constants.ENV_PREFIX + "ZAPMODE",
+	constants.ENV_PREFIX + "PROXIES_TRUSTED",
+	constants.ENV_PREFIX + "SERVE_HOST",
+	constants.ENV_PREFIX + "SERVE_PORT",
+	constants.ENV_PREFIX + "STORAGE_PATH",
+	constants.ENV_PREFIX + "ARCHIVE_PATH",
+	constants.ENV_PREFIX + "LAKES",
 }
 
 func ConfirmEnvVars() error {
@@ -84,7 +85,7 @@ func GetApiKeys() error {
 		key := types.ApiKey{}
 		pair := strings.SplitN(e, "=", 2)
 
-		if strings.HasPrefix(pair[0], "ITSLOG_APIKEY_") {
+		if strings.HasPrefix(pair[0], constants.API_KEY_PREFIX) {
 			// key.AppId = pieces[2]
 			keymap := make(map[string]string)
 			err := json.Unmarshal([]byte(pair[1]), &keymap)

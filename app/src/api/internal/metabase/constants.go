@@ -10,6 +10,7 @@ const (
 	CreateNew
 	ReplaceExisting
 	ReplaceExistingOrCreateNew
+	OpenLake
 )
 
 func (f MetabaseOpenMode) String() string {

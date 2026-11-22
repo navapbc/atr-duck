@@ -4,9 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"os"
-	"path"
+	"regexp"
+	"slices"
 	"sync"
 
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/embedfs"
@@ -28,6 +28,7 @@ type Metabase struct {
 }
 
 const DUCKDB_EXTENSION = "duckdb"
+const DUCKLAKE_EXTENSION = "ducklake"
 
 ///////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////
@@ -38,24 +39,11 @@ const DUCKDB_EXTENSION = "duckdb"
 func getPath(kind MetaType) string {
 	p := "BAD_PATH"
 	switch kind {
+	case Lake:
+		// p = viper.GetString("storage.path")
+		p = ":memory:"
 	case Memory:
 		p = ":memory:"
-	case Instance:
-		p = viper.GetString("storage.path")
-	case Daily:
-		p = viper.GetString("archive.path")
-	case Monthly:
-		p = viper.GetString("archive.path")
-	case Yearly:
-		p = viper.GetString("archive.path")
-	case Full:
-		p = viper.GetString("archive.path")
-	case Open:
-		p = viper.GetString("storage.path")
-	case Snap:
-		p = viper.GetString("storage.path")
-	case Archived:
-		p = viper.GetString("archive.path")
 	default:
 		panic("cannot get path for invalid MetaType")
 	}
@@ -73,34 +61,24 @@ func NewMetabase(kind MetaType, filename string) (*Metabase, error) {
 	}, nil
 }
 
-func NewMemDatabase(kind MetaType, filename string) (*Metabase, error) {
+func NewMemDatabase() (*Metabase, error) {
 
 	return &Metabase{
 		Kind:     Memory,
 		Context:  context.Background(),
 		db:       nil,
-		path:     getPath(kind),
-		filename: filename,
+		path:     getPath(Memory),
+		filename: ":memory:",
 	}, nil
 }
 
-func NewOpenDatabase(config MetaParams) (*Metabase, error) {
+func NewLakeDatabase(config MetaParams) (*Metabase, error) {
 	//config.(*OpenParams).UUID = uuid.NewV4().String()
 	return &Metabase{
-		Kind:    Open,
+		Kind:    Lake,
 		Context: context.Background(),
 		db:      nil,
-		path:    getPath(Open),
-		config:  config,
-	}, nil
-}
-
-func NewSnapDatabase(config MetaParams) (*Metabase, error) {
-	return &Metabase{
-		Kind:    Snap,
-		Context: context.Background(),
-		db:      nil,
-		path:    getPath(Open),
+		path:    getPath(Lake),
 		config:  config,
 	}, nil
 }
@@ -112,46 +90,6 @@ func NewInstanceDatabase(config MetaParams) (*Metabase, error) {
 		Context: context.Background(),
 		db:      nil,
 		path:    getPath(Instance),
-		config:  config,
-	}, nil
-}
-
-func NewDailyDatabase(config MetaParams) (*Metabase, error) {
-	return &Metabase{
-		Kind:    Daily,
-		Context: context.Background(),
-		db:      nil,
-		path:    getPath(Daily),
-		config:  config,
-	}, nil
-}
-
-func NewMonthlyDatabase(config MetaParams) (*Metabase, error) {
-	return &Metabase{
-		Kind:    Monthly,
-		Context: context.Background(),
-		db:      nil,
-		path:    getPath(Monthly),
-		config:  config,
-	}, nil
-}
-
-func NewYearlyDatabase(config MetaParams) (*Metabase, error) {
-	return &Metabase{
-		Kind:    Yearly,
-		Context: context.Background(),
-		db:      nil,
-		path:    getPath(Yearly),
-		config:  config,
-	}, nil
-}
-
-func NewFullDatabase(config MetaParams) (*Metabase, error) {
-	return &Metabase{
-		Kind:    Full,
-		Context: context.Background(),
-		db:      nil,
-		path:    getPath(Full),
 		config:  config,
 	}, nil
 }
@@ -170,58 +108,10 @@ func (M *Metabase) ContextDone() {
 
 func (M *Metabase) FullFilename() string {
 	switch M.Kind {
+	case Lake:
+		return ":memory:"
 	case Memory:
 		return ":memory:"
-	case Snap:
-		filename := fmt.Sprintf("%s_snap_%s.%s",
-			M.config.GetApp().AppId,
-			M.config.(*SnapParams).UUID,
-			DUCKDB_EXTENSION,
-		)
-		return path.Join(M.path, filename)
-	case Open:
-		filename := fmt.Sprintf("%s_open_%s.%s",
-			M.config.GetApp().AppId,
-			M.config.(*OpenParams).UUID,
-			DUCKDB_EXTENSION,
-		)
-		return path.Join(M.path, filename)
-	case Instance:
-		filename := fmt.Sprintf("%s_instance_%s_%s.%s",
-			M.config.GetApp().AppId,
-			M.config.(*InstanceParams).instanceId,
-			M.config.(*InstanceParams).YYYYMMDD,
-			DUCKDB_EXTENSION,
-		)
-		return path.Join(M.path, filename)
-	case Daily:
-		filename := fmt.Sprintf("%s_daily_%s.%s",
-			M.config.GetApp().AppId,
-			M.config.(*DailyParams).YYYYMMDD,
-			DUCKDB_EXTENSION,
-		)
-		return path.Join(M.path, filename)
-	case Monthly:
-		filename := fmt.Sprintf("%s_monthly_%d_%02d.%s",
-			M.config.GetApp().AppId,
-			M.config.(*MonthlyParams).YearNumber,
-			M.config.(*MonthlyParams).MonthNumber,
-			DUCKDB_EXTENSION,
-		)
-		return path.Join(M.path, filename)
-	case Yearly:
-		filename := fmt.Sprintf("%s_yearly_%d.%s",
-			M.config.GetApp().AppId,
-			M.config.(*YearlyParams).YearNumber,
-			DUCKDB_EXTENSION,
-		)
-		return path.Join(M.path, filename)
-	case Full:
-		filename := fmt.Sprintf("%s_full.%s",
-			M.config.GetApp().AppId,
-			DUCKDB_EXTENSION,
-		)
-		return path.Join(M.path, filename)
 	default:
 		panic("cannot get filename of unknown MetabaseKind")
 	}
@@ -261,92 +151,44 @@ func (M *Metabase) Unlock(loc string) {
 }
 
 func (M *Metabase) Open(mode MetabaseOpenMode) error {
-	touch := false
 	switch mode {
-	case OpenExistingOnly:
-		if M.CheckExists() {
-			zap.L().Info("OpenExistingOnly")
-			// fall through to open
-		} else {
-			return errors.New("database does not exist")
-		}
-	case OpenExistingOrCreateNew:
-		if M.CheckExists() {
-			zap.L().Info("OpenExisting")
-			// fall through to open
-		} else {
-			zap.L().Info("CreateNew")
-			touch = true
-			// fall through; the open call will create
-		}
-	case CreateNew:
-		if M.CheckExists() {
-			zap.L().Info("CreateNew")
-			return errors.New("cannot open; already exists")
-		}
-		touch = true
-	case ReplaceExisting:
-		if M.CheckExists() {
-			zap.L().Info("ReplaceIfExists")
-			// delete if it exists, and then fall through.
-			delErr := M.Delete()
-			if delErr != nil {
-				return delErr
-			}
-			touch = true
-		} else {
-			return errors.New("cannot replace on open; database does not exist: " + M.FullFilename())
-		}
-	case ReplaceExistingOrCreateNew:
-		if M.CheckExists() {
-			zap.L().Info("ReplaceExistingOrCreateNew")
-			// delete if it exists, and then fall through.
-			delErr := M.Delete()
-			if delErr != nil {
-				return delErr
-			}
-			touch = true
-		}
-		if M.CheckExists() {
-			zap.L().Fatal("database should not exist at this point")
-		}
-		// fall through
-	}
-
-	if touch {
-		db, err := sql.Open("duckdb", M.FullFilename())
+	case OpenLake:
+		zap.L().Info("opening a ducklake")
+		db, err := sql.Open("duckdb", ":memory:")
 		if err != nil {
 			return errors.New("open: " + err.Error())
 		}
 		db.SetMaxIdleConns(0)
-		M.db = db
 		if db == nil {
 			return errors.New("database is nil")
 		}
-		db.Close()
+		M.db = db
+		err = loadSchemas(M, []embedfs.EmbeddedParam{})
+		if err != nil {
+			return err
+		}
+		return nil
+	default:
+		return errors.New("unknown open mode")
+	}
+}
 
-	}
-
-	db, err := sql.Open("duckdb", M.FullFilename())
-	if err != nil {
-		return errors.New("open: " + err.Error())
-	}
-	db.SetMaxIdleConns(0)
-	if db == nil {
-		return errors.New("database is nil")
-	}
-	M.db = db
+func loadSchemas(M *Metabase, params []embedfs.EmbeddedParam) error {
 	// Create the tables.
-	_, err = Exec(M, embedfs.EmbeddedSchema.Files["schema"], []embedfs.EmbeddedParam{})
-	if err != nil {
-		return err
+	schemas := embedfs.EmbeddedSchema.ListFiles()
+	slices.Sort(schemas)
+	zap.L().Debug("all schemas", zap.Any("schemas", schemas))
+	for _, schema := range schemas {
+		matched, err := regexp.MatchString(`^\d{2}.*`, schema)
+		if matched {
+			zap.L().Debug("loading schema", zap.String("schema", schema))
+			_, err = Exec(M, embedfs.EmbeddedSchema.Files[schema], params)
+			if err != nil {
+				return err
+			}
+		}
 	}
-
-	if !M.CheckExists() {
-		return errors.New("file does not exist after open")
-	}
-
-	return err
+	return nil
 }
 
 func (M *Metabase) Close() error {

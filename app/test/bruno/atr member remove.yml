@@ -1,0 +1,45 @@
+info:
+  name: atr member remove
+  type: http
+  seq: 18
+
+http:
+  method: POST
+  url: "{{scheme}}://{{host}}:{{port}}/v1/Group/mallard/$member-remove"
+  headers:
+    - name: x-api-key
+      value: "{{api-key-bcde}}"
+  body:
+    type: json
+    data: |-
+      {
+        "memberId": "bob"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const fruit = ["apple", "banana", "cherry", "dragonfruit", "elderberry"];
+        const cars = ["nissan", "hyundai", "toyota", "ford", "gmc"]
+        const desk = ["minidisc", "duck", "mouse", "screwdriver", "indexcards", "cable", "paintkey", "phone", "sharpie"]
+
+        function getRandomWord(wordList) {
+          const randomIndex = Math.floor(Math.random() * wordList.length);
+          return wordList[randomIndex];
+        }
+
+        bru.setVar("benesk", 
+                  getRandomWord(fruit) + 
+                   "-" + 
+                   getRandomWord(cars) + 
+                   "-" + 
+                   getRandomWord(desk)
+                  );
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

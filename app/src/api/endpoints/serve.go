@@ -87,14 +87,7 @@ func PourGin(ch_evt_out chan<- *types.Event) *gin.Engine {
 	apiV1 := router.Group("/v1")
 
 	addMetadataEndpoints(apiV1)
-	addLoggingEndpoints(apiV1, ch_evt_out)
-	addSummaryEndpoints(apiV1)
-	addArchiveEndpoints(apiV1)
-
-	addEtlEndpoints(apiV1)
-	// addSequenceEndpoints(apiV1)
-
-	addListEndpoints(apiV1)
+	addATREndpoints(apiV1)
 
 	return router
 }
@@ -129,47 +122,14 @@ func addMetadataEndpoints(rG *gin.RouterGroup) {
 
 }
 
-// SUMMARY ENDPOINTS
-func addSummaryEndpoints(rG *gin.RouterGroup) {
-	auth_adminV1ReadOnly := rG.Group("/")
-	auth_adminV1ReadWrite := rG.Group("/")
-
-	permsRO := []types.PermissionType{constants.Admin, constants.ReadOnly, constants.Test}
-	permsRW := []types.PermissionType{constants.Admin, constants.Test}
-	auth_adminV1ReadOnly.Use(AuthMiddleWare(permsRO))
-	auth_adminV1ReadWrite.Use(AuthMiddleWare(permsRW))
-
-	auth_adminV1ReadOnly.POST(SUMMARY_READ, SummaryRead)
-	auth_adminV1ReadWrite.POST(SUMMARY_CREATE, SummaryCreate)
-}
-
-func addArchiveEndpoints(rG *gin.RouterGroup) {
-	auth_adminV1ReadWrite := rG.Group("/")
-
-	permsRW := []types.PermissionType{constants.Admin, constants.Test}
-	auth_adminV1ReadWrite.Use(AuthMiddleWare(permsRW))
-
-	auth_adminV1ReadWrite.POST(CONSOLIDATE, Consolidate)
-}
-
-// ETL ENDPOINTS
-func addEtlEndpoints(rG *gin.RouterGroup) {
+// ATR ENDPOINTS
+func addATREndpoints(rG *gin.RouterGroup) {
 	auth_adminV1 := rG.Group("/")
 	permissions := []types.PermissionType{constants.Admin, constants.Test}
 	auth_adminV1.Use(AuthMiddleWare(permissions))
 
-	auth_adminV1.POST(ETL_CREATE, CreateEtl)
-	auth_adminV1.POST(ETL_RUN, RunEtl)
-}
-
-// List ENDPOINTS
-func addListEndpoints(rG *gin.RouterGroup) {
-	auth_adminV1 := rG.Group("/")
-	permissions := []types.PermissionType{constants.Admin, constants.Test}
-	auth_adminV1.Use(AuthMiddleWare(permissions))
-
-	auth_adminV1.POST(CREATE_LIST, CreateList)
 	auth_adminV1.POST(ADD_MEMBER, AddMember)
+	auth_adminV1.POST(DELETE_MEMBER, DeleteMember)
+
 	auth_adminV1.POST(READ_LIST, ReadList)
-	auth_adminV1.POST(SNAPSHOT_LIST, SnapshotList)
 }

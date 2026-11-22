@@ -5,6 +5,8 @@ import (
 	"log"
 	"math/rand/v2"
 	"os"
+	"path"
+	"strings"
 
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/endpoints"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/base"
@@ -17,8 +19,8 @@ import (
 // serveCmd represents the serve command
 var serveCmd = &cobra.Command{
 	Use:   "serve",
-	Short: "Serve the its-log API",
-	Long: `Serve the its-log API
+	Short: "Serve the ATR Duck API",
+	Long: `Serve the ATR Duck API
 This takes no parameters; all configuration is provided
 via the application's 'config.yaml'.
 `,
@@ -46,6 +48,12 @@ func serve_cmd(cmd *cobra.Command, args []string) {
 
 	zap.L().Info("storage path", zap.String("storage.path", viper.GetString("storage.path")))
 	zap.L().Info("archive path", zap.String("archive.path", viper.GetString("archive.path")))
+	zap.L().Info("lakes", zap.String("csv", viper.GetString("lakes")))
+	// Create filesystem paths for lakes
+	for _, lake := range strings.Split(viper.GetString("lakes"), ",") {
+		os.Mkdir(path.Join(viper.GetString("storage.path"), lake), 0755)
+	}
+
 	// Randomize the instance if we are debugging, and it is the right shape.
 	// If there is no instance ID, we need to grab it from the env.
 	// This has a particular shape in Fargate.

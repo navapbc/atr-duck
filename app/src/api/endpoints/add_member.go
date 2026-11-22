@@ -10,8 +10,11 @@ import (
 )
 
 type AddMemberBody struct {
-	UUID   string `json:"uuid" binding:"required"`
-	BeneSk string `json:"bene_sk" binding:"required"`
+	MemberId          string `json:"memberId" binding:"omitempty"`
+	ProviderNpi       string `json:"providerNpi" binding:"omitempty"`
+	PatientReference  string `json:"patientReference" binding:"omitempty"`
+	ProviderReference string `json:"providerReference" binding:"omitempty"`
+	AttributionPeriod string `json:"attributionPeriod" binding:"omitempty"`
 }
 
 func AddMember(c *gin.Context) {
@@ -20,23 +23,23 @@ func AddMember(c *gin.Context) {
 		BadRequest(c, err, "invalid json")
 		return
 	}
+	groupId := c.Param("id")
 
 	// We need the AppId and KeyId, which the middleware attached
 	app := types.App{
 		AppId: base.GetOrPanic(c, constants.ITSLOG_APPID),
 		KeyId: base.GetOrPanic(c, constants.ITSLOG_KEYID),
 	}
-	// Open an existing DB
-	cp := &metabase.OpenParams{
-		App:  app,
-		UUID: amb.UUID,
+
+	cp := &metabase.LakeParams{
+		App: app,
 	}
-	mb, err := metabase.NewOpenDatabase(cp)
+	mb, err := metabase.NewLakeDatabase(cp)
 	if err != nil {
 		ServerError(c, err, "could not init db")
 		return
 	}
-	err = mb.Open(metabase.OpenExistingOnly)
+	err = mb.Open(metabase.OpenLake)
 	if err != nil {
 		ServerError(c, err, "could not open db")
 		return
@@ -44,12 +47,18 @@ func AddMember(c *gin.Context) {
 
 	metabase.Exec(mb, embedfs.EmbeddedEndpoints.GetOrPanic("add_member"),
 		[]embedfs.EmbeddedParam{
-			{Name: "key_id", Value: app.KeyId, Type: embedfs.EmbeddedString},
-			{Name: "bene_sk", Value: amb.BeneSk, Type: embedfs.EmbeddedString},
+			{Name: "keyId", Value: app.KeyId, Type: embedfs.EmbeddedString},
+			{Name: "groupId", Value: groupId, Type: embedfs.EmbeddedString},
+			{Name: "memberId", Value: amb.MemberId, Type: embedfs.EmbeddedString},
+			{Name: "providerNpi", Value: amb.ProviderNpi, Type: embedfs.EmbeddedString},
+			{Name: "patientReference", Value: amb.PatientReference, Type: embedfs.EmbeddedString},
+			{Name: "providerReference", Value: amb.ProviderReference, Type: embedfs.EmbeddedString},
+			{Name: "attributionPeriod", Value: amb.AttributionPeriod, Type: embedfs.EmbeddedString},
 		})
 	mb.Close()
 
 	GenericResponse(c, "member added", types.M{
-		"id": cp.UUID,
+		"id":       cp.App.AppId,
+		"memberId": amb.MemberId,
 	})
 }

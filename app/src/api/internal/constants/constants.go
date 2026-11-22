@@ -26,3 +26,6 @@ const (
 const MINIMUM_API_KEY_LENGTH = 48
 
 const ETL_SUCCESS_VALUE = 0
+
+const ENV_PREFIX = "ATRDUCK_"
+const API_KEY_PREFIX = ENV_PREFIX + "APIKEY_"

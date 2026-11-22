@@ -5,16 +5,16 @@ info:
 
 http:
   method: POST
-  url: "{{scheme}}://{{host}}:{{port}}/v1/atr/member-add"
+  url: "{{scheme}}://{{host}}:{{port}}/v1/Group/mallard/$member-add"
   headers:
     - name: x-api-key
-      value: "{{api-key-admin}}"
+      value: "{{api-key-abcd}}"
   body:
     type: json
     data: |-
       {
-        "uuid": "78ea0149-285e-484e-ac06-b780a237d896",
-        "bene_sk": "{{benesk}}"
+        "memberId": "{{benesk}}",
+         "memberId": "bob"
       }
   auth: inherit
 

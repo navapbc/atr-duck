@@ -4,7 +4,9 @@ import (
 	"embed"
 	"fmt"
 	"io/fs"
+	"maps"
 	"path"
+	"slices"
 	"strings"
 
 	"go.uber.org/zap"
@@ -31,6 +33,7 @@ const (
 	EmbeddedJson
 	EmbeddedRaw
 	EmbeddedTime
+	EmbeddedNull
 )
 
 type EmbeddedParam struct {
@@ -104,4 +107,8 @@ func (e *EmbedSql) ReadContents() {
 			e.Files[nameWithoutExt] = string(contents)
 		}
 	}
+}
+
+func (e *EmbedSql) ListFiles() []string {
+	return slices.Collect(maps.Keys(e.Files))
 }

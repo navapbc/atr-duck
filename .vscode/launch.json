@@ -5,7 +5,7 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "its-log instance 1",
+            "name": "duck-atr",
             "type": "go",
             "request": "launch",
             "mode": "debug",
@@ -14,43 +14,20 @@
                 "serve"
             ],
             "env": {
-                "ITSLOG_SERVE_HOST": "localhost",
-                "ITSLOG_SERVE_PORT": "8888",
-                "ITSLOG_APIKEY_PUPPERLOG": "{\"app_id\": \"pupper\", \"key_id\": \"pup_logging\", \"permission\": \"log\", \"key\": \"1234567890123456123456789012345612345678901234561234567890123456\"}",
-                "ITSLOG_APIKEY_PUPPERADMIN": "{\"app_id\": \"pupper\", \"key_id\": \"pup_admin\", \"permission\": \"admin\", \"key\": \"abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh\"}",
-                "ITSLOG_BUFFER_FLUSHWAITSEC": "1",
-                "ITSLOG_BUFFER_LENGTH": "2000",
-                "ITSLOG_GINMODE": "debug",
-                "ITSLOG_ZAPMODE": "debug",
-                "ITSLOG_HASH_SEED": "42",
-                "ITSLOG_PROXIES_TRUSTED": "TBD",
-                "ITSLOG_STORAGE_PATH": "${userHome}/.its-log/data",
-                "ITSLOG_ARCHIVE_PATH": "${userHome}/.its-log/archive",
+                "ATRDUCK_SERVE_HOST": "localhost",
+                "ATRDUCK_SERVE_PORT": "8888",
+                "ATRDUCK_APIKEY_ABCD": "{\"app_id\": \"abcd\", \"key_id\": \"abcd_1\", \"permission\": \"admin\", \"key\": \"1234567890123456123456789012345612345678901234561234567890123456\"}",
+                "ATRDUCK_APIKEY_BCDE": "{\"app_id\": \"bcde\", \"key_id\": \"bcde_1\", \"permission\": \"admin\", \"key\": \"abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh\"}",
+                "ATRDUCK_BUFFER_FLUSHWAITSEC": "1",
+                "ATRDUCK_BUFFER_LENGTH": "2000",
+                "ATRDUCK_GINMODE": "debug",
+                "ATRDUCK_ZAPMODE": "debug",
+                "ATRDUCK_HASH_SEED": "42",
+                "ATRDUCK_PROXIES_TRUSTED": "TBD",
+                "ATRDUCK_STORAGE_PATH": "${userHome}/.atrduck/data",
+                "ATRDUCK_ARCHIVE_PATH": "${userHome}/.atrduck/archive",
+                "ATRDUCK_LAKES": "abcd,bcde"
             }
         },
-        {
-            "name": "its-log instance 2",
-            "type": "go",
-            "request": "launch",
-            "mode": "debug",
-            "program": "${workspaceFolder}/app/src/api/api",
-            "args": [
-                "serve"
-            ],
-            "env": {
-                "ITSLOG_SERVE_HOST": "localhost",
-                "ITSLOG_SERVE_PORT": "8888",
-                "ITSLOG_APIKEY_PUPPERLOG": "{\"app_id\": \"pupper\", \"key_id\": \"pup_logging\", \"permission\": \"log\", \"key\": \"1234567890123456123456789012345612345678901234561234567890123456\"}",
-                "ITSLOG_APIKEY_PUPPERADMIN": "{\"app_id\": \"pupper\", \"key_id\": \"pup_admin\", \"permission\": \"admin\", \"key\": \"abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh\"}",
-                "ITSLOG_BUFFER_FLUSHWAITSEC": "1",
-                "ITSLOG_BUFFER_LENGTH": "2000",
-                "ITSLOG_GINMODE": "debug",
-                "ITSLOG_ZAPMODE": "debug",
-                "ITSLOG_HASH_SEED": "42",
-                "ITSLOG_PROXIES_TRUSTED": "TBD",
-                "ITSLOG_STORAGE_PATH": "${userHome}/.its-log/data",
-                "ITSLOG_ARCHIVE_PATH": "${userHome}/.its-log/archive",
-            }
-        }
     ]
 }
