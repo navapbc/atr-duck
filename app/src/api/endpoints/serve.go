@@ -144,5 +144,5 @@ func addATREndpoints(rG *gin.RouterGroup) {
 	auth_adminV1.POST(ADD_MEMBER, AddMember)
 	auth_adminV1.POST(DELETE_MEMBER, DeleteMember)
 	auth_adminV1.POST(DAVINCI_EXPORT, DaVinciExport)
-	auth_adminV1.POST(READ_LIST, ReadList)
+	auth_adminV1.PUT(UPDATE_LIST, UpdateList)
 }

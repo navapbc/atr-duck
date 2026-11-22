@@ -1,0 +1,75 @@
+info:
+  name: atr member add
+  type: http
+  seq: 14
+
+http:
+  method: PUT
+  url: "{{scheme}}://{{host}}:{{port}}/v1/Group/mallard"
+  headers:
+    - name: x-api-key
+      value: "{{api-key-abcd}}"
+  body:
+    type: json
+    data: |-
+      {
+        "providerNpi": "NPI/npi-000",
+        "providerReference": "Provider/provider-111",
+        "members": [
+          {{alice}},
+          {{bob}},
+          {{clarice}}
+        ]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const fruit = ["apple", "banana", "cherry", "dragonfruit", "elderberry"];
+        const cars = ["nissan", "hyundai", "toyota", "ford", "gmc"]
+        const desk = ["minidisc", "duck", "mouse", "screwdriver", "indexcards", "cable", "paintkey", "phone", "sharpie"]
+
+        function getRandomWord(wordList) {
+          const randomIndex = Math.floor(Math.random() * wordList.length);
+          return wordList[randomIndex];
+        }
+
+        bru.setVar("benesk", 
+                  getRandomWord(fruit) + 
+                   "-" + 
+                   getRandomWord(cars) + 
+                   "-" + 
+                   getRandomWord(desk)
+                  );
+
+        const year = ["2020", "2021", "2022"];
+        const yearlater = ["2023", "2024", "2025"];
+        const month = ["01", "02", "03", "04", "05", "06", "06"];
+        const day = ["01", "02", "03", "04", "05", "06", "06"];
+
+        function genPatient(name) {
+          var date1 = getRandomWord(year) +"-" + getRandomWord(month) + "-" + getRandomWord(day) + "T00:00:00Z";
+          var date2 = getRandomWord(yearlater) +"-" + getRandomWord(month) + "-" + getRandomWord(day) + "T00:00:00Z";
+          return {
+              "entity": {
+                "reference": "Patient/p-" + name,
+                "display": name
+                },
+              "period": {
+                "start": date1,
+                "end": date2
+              }
+            }  
+        };
+
+        for (const bene of ["alice", "bob", "clarice", "darren", "fabio"]) {
+          bru.setVar(bene, genPatient(bene));
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

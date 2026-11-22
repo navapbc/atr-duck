@@ -84,7 +84,7 @@ func DaVinciExport(c *gin.Context) {
 	// <group_id> by a given <client> will not yield a more up-to-date list unless
 	// $confirm-attribution-list is issued by the client. (Or, it would be nice if they got a new
 	// group id that could be used to maintain the export consistency...)
-	snapshotId, err := CachedSnapshotId(mb, app, groupId)
+	snapshotId, expires, err := GetCachedSnapshotId(mb, app, groupId)
 	if err != nil {
 		ServerError(c, err, "cached snapshot id error")
 		return
@@ -107,37 +107,41 @@ func DaVinciExport(c *gin.Context) {
 	GenericResponse(c, "data exported", types.M{
 		"id":         cp.App.AppId,
 		"snapshotId": snapshotId,
+		"remaining":  expires.Sub(time.Now()).Seconds(),
 	})
 }
 
-func CachedSnapshotId(M *metabase.Metabase, app types.App, groupId string) (int64, error) {
+func GetCachedSnapshotId(M *metabase.Metabase, app types.App, groupId string) (int64, time.Time, error) {
 	// Did this client already start a download? Is it in the cache?
 	snapKey := fmt.Sprintf("%s-%s", app.AppId, groupId)
 	var snapshotId int64
+	var expires time.Time
 	if snapshotCache.Has(snapKey) {
 		// Use that snapshot ID
 		item := snapshotCache.Get(snapKey)
 		snapshotId = item.Value()
+		expires = item.ExpiresAt()
 		zap.L().Debug("snapshotId is in cache",
 			zap.String("groupId", groupId),
 			zap.Int64("snapshotId", snapshotId),
-			zap.String("expiresAt", item.ExpiresAt().Format(time.RFC3339)))
+			zap.String("expiresAt", expires.Format(time.RFC3339)))
 	} else {
 		var err error
 		snapshotId, err = GetSnapshotId(M)
 		if err != nil {
-			return -1, err
+			return -1, time.Now(), err
 		}
 		item := snapshotCache.Set(
 			snapKey,
 			snapshotId,
 			ttlcache.DefaultTTL)
+		expires = item.ExpiresAt()
 		zap.L().Debug("snapshotId being inserted",
 			zap.String("groupId", groupId),
 			zap.Int64("snapshotId", snapshotId),
-			zap.String("expiresAt", item.ExpiresAt().Format(time.RFC3339)))
+			zap.String("expiresAt", expires.Format(time.RFC3339)))
 	}
-	return snapshotId, nil
+	return snapshotId, expires, nil
 }
 
 func GetSnapshotId(M *metabase.Metabase) (int64, error) {

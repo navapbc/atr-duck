@@ -1,5 +1,5 @@
 COPY (
-    SELECT * FROM lake.attribution AT (VERSION => $snapshotId)
+    SELECT * FROM lake.member AT (VERSION => $snapshotId)
 ) TO $exportDestination (FORMAT json)
 ;
 

@@ -13,7 +13,6 @@ http:
     type: json
     data: |-
       {
-        "Patient": "bob",
         "_type": "Patient"
       }
   auth: inherit
