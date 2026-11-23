@@ -107,7 +107,7 @@ func DaVinciExport(c *gin.Context) {
 	GenericResponse(c, "data exported", types.M{
 		"id":         cp.App.AppId,
 		"snapshotId": snapshotId,
-		"remaining":  expires.Sub(time.Now()).Seconds(),
+		"remaining":  int64(time.Until(expires).Seconds()),
 	})
 }
 

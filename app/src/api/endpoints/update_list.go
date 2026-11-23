@@ -40,6 +40,7 @@ func UpdateList(c *gin.Context) {
 	}
 	groupId := c.Param("id")
 
+	// begin boilerplate
 	// We need the AppId and KeyId, which the middleware attached
 	app := types.App{
 		AppId: base.GetOrPanic(c, constants.ITSLOG_APPID),
@@ -59,17 +60,30 @@ func UpdateList(c *gin.Context) {
 		ServerError(c, err, "could not open db")
 		return
 	}
+	// end boilerplate ; fixme refactor
 
-	metabase.BeginTransaction(mb)
+	err = metabase.BeginTransaction(mb)
+	if err != nil {
+		ServerError(c, err, "could not begin transaction")
+		return
+	}
+	defer func() {
+		if err != nil {
+			metabase.RollbackTransaction(mb)
+		}
+	}()
 
-	metabase.Exec(mb, "DELETE FROM lake.member WHERE groupId = $groupId;",
+	_, err = metabase.Exec(mb, "DELETE FROM lake.member WHERE groupId = $groupId;",
 		[]embedfs.EmbeddedParam{
 			{Name: "keyId", Value: app.KeyId, Type: embedfs.EmbeddedString},
 			{Name: "groupId", Value: groupId, Type: embedfs.EmbeddedString},
 		})
-
+	if err != nil {
+		ServerError(c, err, "could not delete list")
+		return
+	}
 	for _, member := range ulb.Members {
-		metabase.Exec(mb, embedfs.EmbeddedEndpoints.GetOrPanic("add_member"),
+		_, err = metabase.Exec(mb, embedfs.EmbeddedEndpoints.GetOrPanic("add_member"),
 			[]embedfs.EmbeddedParam{
 				{Name: "keyId", Value: app.KeyId, Type: embedfs.EmbeddedString},
 				{Name: "groupId", Value: groupId, Type: embedfs.EmbeddedString},
@@ -81,12 +95,23 @@ func UpdateList(c *gin.Context) {
 				{Name: "periodStart", Value: member.Period.Start, Type: embedfs.EmbeddedTime},
 				{Name: "periodEnd", Value: member.Period.End, Type: embedfs.EmbeddedTime},
 			})
+		if err != nil {
+			ServerError(c, err, "could not insert member")
+			return
+		}
 	}
-	metabase.EndTransaction(mb)
+	err = metabase.EndTransaction(mb)
+	if err != nil {
+		ServerError(c, err, "could not end transaction")
+		return
+	}
+	err = mb.Close()
+	if err != nil {
+		ServerError(c, err, "could not close db")
+		return
+	}
 
-	mb.Close()
-
-	GenericResponse(c, "member added", types.M{
+	GenericResponse(c, "members added", types.M{
 		"id":      cp.App.AppId,
 		"groupId": groupId,
 		"added":   len(ulb.Members),
