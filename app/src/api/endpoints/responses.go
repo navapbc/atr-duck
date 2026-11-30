@@ -3,24 +3,25 @@ package endpoints
 import (
 	"net/http"
 
+	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/base"
 	"github.com/gin-gonic/gin"
 )
 
-func StatusOk(c *gin.Context, msg string) {
+func StatusOk(c *gin.Context, msg base.ErrorMessage) {
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "ok",
 		"message": msg,
 	})
 }
 
-func StatusCreated(c *gin.Context, msg string) {
+func StatusCreated(c *gin.Context, msg base.ErrorMessage) {
 	c.JSON(http.StatusCreated, gin.H{
 		"status":  "ok",
 		"message": msg,
 	})
 }
 
-func BadRequest(c *gin.Context, err error, msg string) {
+func BadRequest(c *gin.Context, err error, msg base.ErrorMessage) {
 	c.JSON(http.StatusBadRequest, gin.H{
 		"status":  "error",
 		"error":   err.Error(),
@@ -28,15 +29,15 @@ func BadRequest(c *gin.Context, err error, msg string) {
 	})
 }
 
-func ServerError(c *gin.Context, err error, msg string) {
+func ServerError(c *gin.Context, err error, msg base.ErrorMessage) {
 	c.JSON(http.StatusInternalServerError, gin.H{
 		"status":  "error",
 		"error":   err.Error(),
-		"message": msg,
+		"message": msg.String(),
 	})
 }
 
-func ContentNotFound(c *gin.Context, err error, msg string) {
+func ContentNotFound(c *gin.Context, err error, msg base.ErrorMessage) {
 	c.JSON(http.StatusNoContent, gin.H{
 		"status":  "ok",
 		"message": msg,

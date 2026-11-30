@@ -9,6 +9,7 @@ import (
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/metabase"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/types"
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 type Entity struct {
@@ -32,10 +33,25 @@ type UpdateListBody struct {
 	ProviderReference string   `json:"providerReference" binding:"omitempty"`
 }
 
-func UpdateList(c *gin.Context) {
+type ListUpdateSource int
+
+const (
+	ListUpdateReplaceWholesale ListUpdateSource = iota
+	ListUpdateBulkAdd
+)
+
+func ListReplaceWholesale(c *gin.Context) {
+	ListUpdate(c, ListUpdateReplaceWholesale)
+}
+
+func ListBulkAdd(c *gin.Context) {
+	ListUpdate(c, ListUpdateBulkAdd)
+}
+
+func ListUpdate(c *gin.Context, source ListUpdateSource) {
 	var ulb UpdateListBody
 	if err := c.ShouldBindJSON(&ulb); err != nil {
-		BadRequest(c, err, "invalid json")
+		BadRequest(c, err, base.InvalidJson)
 		return
 	}
 	groupId := c.Param("id")
@@ -46,42 +62,41 @@ func UpdateList(c *gin.Context) {
 		AppId: base.GetOrPanic(c, constants.ITSLOG_APPID),
 		KeyId: base.GetOrPanic(c, constants.ITSLOG_KEYID),
 	}
-
-	cp := &metabase.LakeParams{
-		App: app,
-	}
-	mb, err := metabase.NewLakeDatabase(cp)
+	mb, err := GetLake(app)
 	if err != nil {
-		ServerError(c, err, "could not init db")
-		return
+		ServerError(c, err, base.CouldNotGetDuckLake)
 	}
-	err = mb.Open(metabase.OpenLake)
-	if err != nil {
-		ServerError(c, err, "could not open db")
-		return
-	}
-	// end boilerplate ; fixme refactor
 
 	err = metabase.BeginTransaction(mb)
 	if err != nil {
-		ServerError(c, err, "could not begin transaction")
+		ServerError(c, err, base.CouldNotBeginTransaction)
 		return
 	}
 	defer func() {
 		if err != nil {
-			metabase.RollbackTransaction(mb)
+			zap.L().Error("have to roll back!", zap.Error(err))
+			err = metabase.RollbackTransaction(mb)
+			if err != nil {
+				zap.L().Error("it gets worse! cannot roll back!", zap.Error(err))
+				panic("panicking because we cannot roll back")
+			}
 		}
 	}()
 
-	_, err = metabase.Exec(mb, "DELETE FROM lake.member WHERE groupId = $groupId;",
-		[]embedfs.EmbeddedParam{
-			{Name: "keyId", Value: app.KeyId, Type: embedfs.EmbeddedString},
-			{Name: "groupId", Value: groupId, Type: embedfs.EmbeddedString},
-		})
-	if err != nil {
-		ServerError(c, err, "could not delete list")
-		return
+	// If we are replacing the list wholesale, we have to delete the list first.
+	if source == ListUpdateReplaceWholesale {
+		_, err = metabase.Exec(mb, "DELETE FROM lake.member WHERE groupId = $groupId;",
+			[]embedfs.EmbeddedParam{
+				{Name: "keyId", Value: app.KeyId, Type: embedfs.EmbeddedString},
+				{Name: "groupId", Value: groupId, Type: embedfs.EmbeddedString},
+			})
+		if err != nil {
+			ServerError(c, err, base.CouldNotDeleteList)
+			return
+		}
 	}
+
+	// Add the members in, no matter what.
 	for _, member := range ulb.Members {
 		_, err = metabase.Exec(mb, embedfs.EmbeddedEndpoints.GetOrPanic("add_member"),
 			[]embedfs.EmbeddedParam{
@@ -96,23 +111,23 @@ func UpdateList(c *gin.Context) {
 				{Name: "periodEnd", Value: member.Period.End, Type: embedfs.EmbeddedTime},
 			})
 		if err != nil {
-			ServerError(c, err, "could not insert member")
+			ServerError(c, err, base.CouldNotInsertMember)
 			return
 		}
 	}
 	err = metabase.EndTransaction(mb)
 	if err != nil {
-		ServerError(c, err, "could not end transaction")
+		ServerError(c, err, base.CouldNotEndTransaction)
 		return
 	}
 	err = mb.Close()
 	if err != nil {
-		ServerError(c, err, "could not close db")
+		ServerError(c, err, base.CouldNotCloseDB)
 		return
 	}
 
 	GenericResponse(c, "members added", types.M{
-		"id":      cp.App.AppId,
+		"id":      app.AppId,
 		"groupId": groupId,
 		"added":   len(ulb.Members),
 	})

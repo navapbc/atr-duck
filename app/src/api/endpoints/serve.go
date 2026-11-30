@@ -105,20 +105,11 @@ func PourGin(ch_evt_out chan<- *types.Event) *gin.Engine {
 	return router
 }
 
-// LOGGING ENDPOINTS
-func addLoggingEndpoints(rG *gin.RouterGroup, ch_evt_out chan<- *types.Event) {
-	// Logging
-	auth_logV1 := rG.Group("/")
-	permissions := []types.PermissionType{constants.Log}
-	auth_logV1.Use(AuthMiddleWare(permissions))
-	auth_logV1.POST(LOG_CREATE, LogCreate(ch_evt_out))
-}
-
 // METADATA ENDPOINTS
 func addMetadataEndpoints(rG *gin.RouterGroup) {
 	// The healthcheck is a public endpoint
 	rG.GET(METADATA_HEALTH, func(c *gin.Context) {
-		StatusOk(c, "healthy")
+		StatusOk(c, base.StatusHealthy)
 	})
 
 	// The status endpoint provides server data, and needs a valid key
@@ -144,5 +135,7 @@ func addATREndpoints(rG *gin.RouterGroup) {
 	auth_adminV1.POST(ADD_MEMBER, AddMember)
 	auth_adminV1.POST(DELETE_MEMBER, DeleteMember)
 	auth_adminV1.POST(DAVINCI_EXPORT, DaVinciExport)
-	auth_adminV1.PUT(UPDATE_LIST, UpdateList)
+	auth_adminV1.PUT(UPDATE_LIST, ListReplaceWholesale)
+	auth_adminV1.PATCH(UPDATE_LIST, ListBulkAdd)
+
 }

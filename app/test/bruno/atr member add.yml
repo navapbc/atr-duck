@@ -13,8 +13,7 @@ http:
     type: json
     data: |-
       {
-        "memberId": "{{benesk}}",
-         "memberId": "bob"
+        "memberId": "{{benesk}}"
       }
   auth: inherit
 

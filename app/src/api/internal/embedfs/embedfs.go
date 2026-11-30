@@ -27,7 +27,7 @@ type EmbedSql struct {
 type EmbeddedParamType int
 
 const (
-	EmbeddedInt = iota
+	EmbeddedInt EmbeddedParamType = iota
 	EmbeddedInt64
 	EmbeddedString
 	EmbeddedJson

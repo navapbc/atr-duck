@@ -20,7 +20,7 @@ type AddMemberBody struct {
 func AddMember(c *gin.Context) {
 	var amb AddMemberBody
 	if err := c.ShouldBindJSON(&amb); err != nil {
-		BadRequest(c, err, "invalid json")
+		BadRequest(c, err, base.InvalidJson)
 		return
 	}
 	groupId := c.Param("id")
@@ -36,12 +36,12 @@ func AddMember(c *gin.Context) {
 	}
 	mb, err := metabase.NewLakeDatabase(cp)
 	if err != nil {
-		ServerError(c, err, "could not init db")
+		ServerError(c, err, base.CouldNotInitDB)
 		return
 	}
 	err = mb.Open(metabase.OpenLake)
 	if err != nil {
-		ServerError(c, err, "could not open db")
+		ServerError(c, err, base.CouldNotOpenDB)
 		return
 	}
 

@@ -40,7 +40,7 @@ type DaVinciExportBody struct {
 func DaVinciExport(c *gin.Context) {
 	var dveb DaVinciExportBody
 	if err := c.ShouldBindJSON(&dveb); err != nil {
-		BadRequest(c, err, "invalid json")
+		BadRequest(c, err, base.InvalidJson)
 		return
 	}
 	groupId := c.Param("id")
@@ -50,7 +50,7 @@ func DaVinciExport(c *gin.Context) {
 	// }
 
 	if dveb.UnderscoreType != "Patient" {
-		BadRequest(c, errors.New("invalid export param"), "atr-duck only supports Patient export at this time")
+		BadRequest(c, errors.New("invalid export param"), base.OnlyPatientExport)
 		return
 	}
 
@@ -65,28 +65,22 @@ func DaVinciExport(c *gin.Context) {
 	}
 	mb, err := metabase.NewLakeDatabase(cp)
 	if err != nil {
-		ServerError(c, err, "could not init db")
+		ServerError(c, err, base.CouldNotInitDB)
 		return
 	}
 	err = mb.Open(metabase.OpenLake)
 	if err != nil {
-		ServerError(c, err, "could not open db")
+		ServerError(c, err, base.CouldNotOpenDB)
 		return
 	}
 	defer mb.Close()
 
 	// Before exporting, we need a snapshot ID. This is what we will tie this export to
 	// for the future, and what we would record for this client as having exported at
-	// this moment in time. If they retry, they have to retry against this snapshot id.
-	// A meta table to track this is necessary. We should hold those mappings of
-	// <client, group_id> -> <snapshot_id> until the download of the data is complete,
-	// or until 24h have passed, whichever comes first. Attempts to download this
-	// <group_id> by a given <client> will not yield a more up-to-date list unless
-	// $confirm-attribution-list is issued by the client. (Or, it would be nice if they got a new
-	// group id that could be used to maintain the export consistency...)
+	// this moment in time.
 	snapshotId, expires, err := GetCachedSnapshotId(mb, app, groupId)
 	if err != nil {
-		ServerError(c, err, "cached snapshot id error")
+		ServerError(c, err, base.CachedSnapshotIdError)
 		return
 	}
 
@@ -100,7 +94,7 @@ func DaVinciExport(c *gin.Context) {
 			},
 		})
 	if err != nil {
-		ServerError(c, err, "could not export ndjson")
+		ServerError(c, err, base.CouldNotExportNDJSON)
 		return
 	}
 

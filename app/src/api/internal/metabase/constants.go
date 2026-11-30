@@ -31,7 +31,7 @@ func (f MetabaseOpenMode) String() string {
 type FilesystemLocation int
 
 const (
-	LiveLocation = iota
+	LiveLocation FilesystemLocation = iota
 	ArchiveLocation
 	ExportLocation
 )

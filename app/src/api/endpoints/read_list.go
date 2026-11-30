@@ -16,7 +16,7 @@ type ReadListBody struct {
 func ReadList(c *gin.Context) {
 	var amb ReadListBody
 	if err := c.ShouldBindJSON(&amb); err != nil {
-		BadRequest(c, err, "invalid json")
+		BadRequest(c, err, base.InvalidJson)
 		return
 	}
 
@@ -35,12 +35,12 @@ func ReadList(c *gin.Context) {
 	}
 	mb, err = metabase.NewLakeDatabase(cp)
 	if err != nil {
-		ServerError(c, err, "could not init db")
+		ServerError(c, err, base.CouldNotInitDB)
 		return
 	}
 	err = mb.Open(metabase.OpenLake)
 	if err != nil {
-		ServerError(c, err, "could not open db")
+		ServerError(c, err, base.CouldNotOpenDB)
 		return
 	}
 
@@ -49,11 +49,11 @@ func ReadList(c *gin.Context) {
 			{Name: "atr_list", Value: string(amb.AtrList), Type: embedfs.EmbeddedString},
 		})
 	if err != nil {
-		ServerError(c, err, "error reading list")
+		ServerError(c, err, base.CouldNotReadList)
 		return
 	}
 	if rows.Err() != nil {
-		ServerError(c, err, "error reading rows")
+		ServerError(c, err, base.ErrorReadingDBRows)
 		return
 	}
 

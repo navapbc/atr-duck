@@ -31,28 +31,30 @@ services:
   #   depends_on:
   #     - itslog
 
-  # ministack:
-  #   build: .
-  #   image: ministackorg/ministack:latest
-  #   container_name: ministack
-  #   ports:
-  #     - "4566:4566"
-  #     # - "25432-25499:25432-25499"  # Aurora DSQL cluster endpoints (DSQL data plane)
-  #   environment:
-  #     - GATEWAY_PORT=4566
-  #     - LOG_LEVEL=DEBUG
-  #     - PERSIST_STATE=1
-  #     - S3_PERSIST=1
-  #   volumes:
-  #     - ${HOME}/.atrduck/mini/state:/tmp/ministack-state
-  #     - ${HOME}/.atrduck/mini/s3:/tmp/ministack-data/s3
-  #   healthcheck:
-  #     test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4566/_ministack/health')"]
-  #     interval: 10s
-  #     timeout: 3s
-  #     retries: 3
-  #     start_period: 5s
-  #   restart: unless-stopped
+  ministack:
+    build: .
+    image: ministackorg/ministack:latest
+    container_name: ministack
+    ports:
+      - "4566:4566"
+    expose:
+      - "4566"
+      # - "25432-25499:25432-25499"  # Aurora DSQL cluster endpoints (DSQL data plane)
+    environment:
+      - GATEWAY_PORT=4566
+      - LOG_LEVEL=DEBUG
+      - PERSIST_STATE=1
+      - S3_PERSIST=1
+    volumes:
+      - ${HOME}/.atrduck/mini/state:/tmp/ministack-state
+      - ${HOME}/.atrduck/mini/s3:/tmp/ministack-data/s3
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4566/_ministack/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
 
   db:
     image: postgres:17
