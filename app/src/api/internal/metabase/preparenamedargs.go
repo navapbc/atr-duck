@@ -80,6 +80,15 @@ func PrepareNamedArgs(theSql string, params []embedfs.EmbeddedParam) ([]any, err
 	return named, nil
 }
 
+func GetNamedArg(looking string, params []embedfs.EmbeddedParam) (any, error) {
+	for _, ep := range params {
+		if ep.Name == looking {
+			return ep.Value, nil
+		}
+	}
+	return nil, fmt.Errorf("GetNamedArg: could not find %s", looking)
+}
+
 func namesPresent(theSql string) []string {
 	all_matches := make(map[string]any, 0)
 	re := regexp.MustCompile(`\$(?P<tag>[a-zA-Z0-9_]+)`)
@@ -95,6 +104,20 @@ func namesPresent(theSql string) []string {
 		all_matches[pair[1]] = true
 	}
 
+	// Uniquify; we want each match only once.
+	matches := slices.Collect(maps.Keys(all_matches))
+	return matches
+}
+
+func stachesPresent(theSql string) []string {
+	all_matches := make(map[string]any, 0)
+
+	// Or in mustaches?
+	re := regexp.MustCompile(`{{(?P<tag>[a-zA-Z0-9_]+)}}`)
+	stash_pairs := re.FindAllStringSubmatch(theSql, -1)
+	for _, pair := range stash_pairs {
+		all_matches[pair[1]] = true
+	}
 	// Uniquify; we want each match only once.
 	matches := slices.Collect(maps.Keys(all_matches))
 	return matches

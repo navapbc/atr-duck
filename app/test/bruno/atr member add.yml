@@ -1,11 +1,11 @@
 info:
   name: atr member add
   type: http
-  seq: 14
+  seq: 3
 
 http:
   method: POST
-  url: "{{scheme}}://{{host}}:{{port}}/v1/Group/mallard/$member-add"
+  url: "{{scheme}}://{{host}}:{{port}}/v1/Group/241f1dc6-46b6-4a29-8262-86a2d61e0b05/$member-add"
   headers:
     - name: x-api-key
       value: "{{api-key-abcd}}"
@@ -43,3 +43,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -5,7 +5,8 @@ import "uuid"
 type ErrorMessage int
 
 const (
-	Generic ErrorMessage = iota
+	NoError ErrorMessage = iota
+	Generic
 	// Sorted alpha below this
 	CouldNotBeginTransaction
 	CouldNotCloseDB
@@ -24,10 +25,13 @@ const (
 	CouldNotGetDeletedCount
 	CouldNotReadList
 	ErrorReadingDBRows
+	CouldNotCreateGroup
 )
 
 func (s ErrorMessage) String() string {
 	switch s {
+	case NoError:
+		return "no error"
 	case Generic:
 		return "generic error message"
 	case CouldNotBeginTransaction:
@@ -64,6 +68,8 @@ func (s ErrorMessage) String() string {
 		return "could not read list"
 	case ErrorReadingDBRows:
 		return "error reading rows"
+	case CouldNotCreateGroup:
+		return "could not create group"
 	default:
 		return "guru meditation error " + uuid.NewV4().String()
 	}

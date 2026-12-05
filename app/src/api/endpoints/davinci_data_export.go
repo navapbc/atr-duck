@@ -78,7 +78,7 @@ func DaVinciExport(c *gin.Context) {
 	// Before exporting, we need a snapshot ID. This is what we will tie this export to
 	// for the future, and what we would record for this client as having exported at
 	// this moment in time.
-	snapshotId, expires, err := GetCachedSnapshotId(mb, app, groupId)
+	snapshotId, err := GetSnapshotId(mb)
 	if err != nil {
 		ServerError(c, err, base.CachedSnapshotIdError)
 		return
@@ -88,9 +88,13 @@ func DaVinciExport(c *gin.Context) {
 		embedfs.EmbeddedEndpoints.GetOrPanic("export_ndjson"),
 		[]embedfs.EmbeddedParam{
 			{Name: "snapshotId", Value: snapshotId, Type: embedfs.EmbeddedInt64},
-			{Name: "exportDestination",
+			{Name: "_exportDestination",
 				Value: path.Join(viper.GetString("export.path"), fmt.Sprintf("%s-%d.ndjson", groupId, snapshotId)),
 				Type:  embedfs.EmbeddedInt64,
+			},
+			{Name: "groupId",
+				Value: groupId,
+				Type:  embedfs.EmbeddedString,
 			},
 		})
 	if err != nil {
@@ -101,7 +105,7 @@ func DaVinciExport(c *gin.Context) {
 	GenericResponse(c, "data exported", types.M{
 		"id":         cp.App.AppId,
 		"snapshotId": snapshotId,
-		"remaining":  int64(time.Until(expires).Seconds()),
+		// "remaining":  int64(time.Until(expires).Seconds()),
 	})
 }
 
@@ -133,7 +137,8 @@ func GetCachedSnapshotId(M *metabase.Metabase, app types.App, groupId string) (i
 		zap.L().Debug("snapshotId being inserted",
 			zap.String("groupId", groupId),
 			zap.Int64("snapshotId", snapshotId),
-			zap.String("expiresAt", expires.Format(time.RFC3339)))
+		//zap.String("expiresAt", expires.Format(time.RFC3339))
+		)
 	}
 	return snapshotId, expires, nil
 }

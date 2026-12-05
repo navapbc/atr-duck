@@ -1,7 +1,7 @@
 info:
-  name: atr member add
+  name: atr update list
   type: http
-  seq: 14
+  seq: 4
 
 http:
   method: PUT
@@ -73,3 +73,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

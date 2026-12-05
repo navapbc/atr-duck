@@ -2,6 +2,7 @@ package metabase
 
 import (
 	"database/sql"
+	"fmt"
 	"path"
 	"strings"
 
@@ -24,20 +25,33 @@ func ExecNoLock(im *Metabase, theSql string, params []embedfs.EmbeddedParam) (sq
 	var args []any = make([]any, 0)
 	var err error
 
+	params = append(params, embedfs.EmbeddedParam{
+		Name: "_app", Value: im.config.GetApp().AppId, Type: embedfs.EmbeddedString,
+	})
+	params = append(params, embedfs.EmbeddedParam{
+		Name: "_datapath", Value: path.Join(viper.GetString("storage.path"), im.config.GetApp().AppId), Type: embedfs.EmbeddedString,
+	})
+
+	// Do mustache replacement
+	staches := make([]string, 0)
+	for _, param := range params {
+		staches = append(staches, "{{"+param.Name+"}}")
+		staches = append(staches, fmt.Sprintf("%s", param.Value))
+	}
+	replacer := strings.NewReplacer(staches...)
+	copyQ := replacer.Replace(theSql)
+
 	args, err = PrepareNamedArgs(theSql, params)
 	if err != nil {
 		zap.L().Error("error in PrepareNamedArgs", zap.Error(err))
 		return nil, err
 	}
 
-	replacer := strings.NewReplacer(
-		"{{_app}}", im.config.GetApp().AppId,
-		"{{_datapath}}", path.Join(viper.GetString("storage.path"), im.config.GetApp().AppId),
-		// A separate bucket for everyone
-		// "{{_datapath}}", fmt.Sprintf("s3://%s", im.config.GetApp().AppId),
-	)
+	zap.L().Debug("substituted query",
+		zap.String("copyQ", copyQ),
+		zap.Any("args", args),
+		zap.Any("staches", staches))
 
-	copyQ := replacer.Replace(theSql)
 	var res sql.Result
 	if im.tx != nil {
 		res, err = im.tx.Exec(copyQ, args...)

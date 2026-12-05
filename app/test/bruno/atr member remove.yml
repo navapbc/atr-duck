@@ -1,7 +1,7 @@
 info:
   name: atr member remove
   type: http
-  seq: 18
+  seq: 5
 
 http:
   method: POST
@@ -43,3 +43,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

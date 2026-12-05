@@ -1,7 +1,7 @@
 opencollection: 1.0.0
 
 info:
-  name: its-log
+  name: atr-duck
 config:
   proxy:
     inherit: true

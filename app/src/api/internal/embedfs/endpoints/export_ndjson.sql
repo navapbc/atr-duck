@@ -1,6 +1,9 @@
 COPY (
-    SELECT * FROM lake.member AT (VERSION => $snapshotId)
-) TO $exportDestination (FORMAT json)
+        SELECT * 
+        FROM lake.member AT (VERSION => $snapshotId)
+        WHERE
+            groupId = $groupId
+    ) TO '{{_exportDestination}}' (FORMAT json)
 ;
 
 -- , COMPRESSION gzip

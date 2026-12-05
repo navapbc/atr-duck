@@ -1,0 +1,25 @@
+info:
+  name: create group
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{scheme}}://{{host}}:{{port}}/v1/Group"
+  headers:
+    - name: x-api-key
+      value: "{{api-key-abcd}}"
+  body:
+    type: json
+    data: |-
+      {
+        "group_name": "my group name"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

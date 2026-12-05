@@ -132,6 +132,7 @@ func addATREndpoints(rG *gin.RouterGroup) {
 	permissions := []types.PermissionType{constants.Admin, constants.Test}
 	auth_adminV1.Use(AuthMiddleWare(permissions))
 
+	auth_adminV1.POST(CREATE_GROUP, CreateGroup)
 	auth_adminV1.POST(ADD_MEMBER, AddMember)
 	auth_adminV1.POST(DELETE_MEMBER, DeleteMember)
 	auth_adminV1.POST(DAVINCI_EXPORT, DaVinciExport)

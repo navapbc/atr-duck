@@ -16,7 +16,7 @@ const SUMMARY_READ = "/summary/read"
 const SUMMARY_CREATE = "/summary/create"
 const SUMMARY_CLEAR = "/summary/wipe"
 
-const CREATE_LIST = "/atr/list-create"
+const CREATE_GROUP = "/Group"
 const ADD_MEMBER = "/Group/:id/$member-add"
 const DAVINCI_EXPORT = "/Group/:id/$davinci-data-export"
 const DELETE_MEMBER = "/Group/:id/$member-remove"

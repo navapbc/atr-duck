@@ -1,11 +1,11 @@
 info:
-  name: atr member add
+  name: atr export list
   type: http
   seq: 14
 
 http:
   method: POST
-  url: "{{scheme}}://{{host}}:{{port}}/v1/Group/mallard/$davinci-data-export"
+  url: "{{scheme}}://{{host}}:{{port}}/v1/Group/241f1dc6-46b6-4a29-8262-86a2d61e0b05/$davinci-data-export"
   headers:
     - name: x-api-key
       value: "{{api-key-abcd}}"
@@ -43,3 +43,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

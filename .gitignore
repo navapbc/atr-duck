@@ -1,2 +1,4 @@
 *.duck*
 *.wal*
+.DS_Store
+__debug*
