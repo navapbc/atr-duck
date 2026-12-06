@@ -4,12 +4,15 @@ import (
 	"database/sql"
 	"errors"
 	"os"
+	"path"
 	"regexp"
 	"slices"
+	"strconv"
 	"sync"
 
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/embedfs"
 	_ "github.com/duckdb/duckdb-go/v2"
+	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
 
@@ -38,7 +41,6 @@ func getPath(kind MetaType) string {
 	p := "BAD_PATH"
 	switch kind {
 	case Lake:
-		// p = viper.GetString("storage.path")
 		p = ":memory:"
 	case Memory:
 		p = ":memory:"
@@ -49,7 +51,6 @@ func getPath(kind MetaType) string {
 }
 
 func NewMetabase(kind MetaType, filename string) (*Metabase, error) {
-
 	return &Metabase{
 		Kind:     kind,
 		db:       nil,
@@ -60,7 +61,6 @@ func NewMetabase(kind MetaType, filename string) (*Metabase, error) {
 }
 
 func NewMemDatabase() (*Metabase, error) {
-
 	return &Metabase{
 		Kind:     Memory,
 		db:       nil,
@@ -71,7 +71,6 @@ func NewMemDatabase() (*Metabase, error) {
 }
 
 func NewLakeDatabase(config MetaParams) (*Metabase, error) {
-	//config.(*OpenParams).UUID = uuid.NewV4().String()
 	return &Metabase{
 		Kind:   Lake,
 		db:     nil,
@@ -129,6 +128,16 @@ func (M *Metabase) Unlock(loc string) {
 	M.lock.Unlock()
 }
 
+type SchemaType int
+
+const (
+	SchemaInit SchemaType = iota
+	SchemaCreate
+	AllSchema
+)
+
+var created sync.Map
+
 func (M *Metabase) Open(mode MetabaseOpenMode) error {
 	switch mode {
 	case OpenLake:
@@ -142,28 +151,58 @@ func (M *Metabase) Open(mode MetabaseOpenMode) error {
 			return errors.New("database is nil")
 		}
 		M.db = db
-		err = loadSchemas(M, []embedfs.EmbeddedParam{})
+
+		appId := M.config.GetApp().AppId
+		catalog := viper.GetString("postgres.catalog")
+		params := []embedfs.EmbeddedParam{
+			{Name: "pgUser", Value: viper.GetString("postgres.user"), Type: embedfs.EmbeddedString},
+			{Name: "pgPassword", Value: viper.GetString("postgres.password"), Type: embedfs.EmbeddedString},
+			{Name: "pgHost", Value: viper.GetString("postgres.host"), Type: embedfs.EmbeddedString},
+			{Name: "pgCatalog", Value: catalog, Type: embedfs.EmbeddedString},
+			{Name: "appId", Value: appId, Type: embedfs.EmbeddedString},
+			{Name: "dataPath", Value: path.Join(viper.GetString("storage.path"), appId), Type: embedfs.EmbeddedString},
+		}
+		if _, ok := created.Load(appId); !ok {
+			// FIXME: magic integers
+			// Determines which schemas to load
+			err = loadSchemas(M, params, 0, 1000)
+			zap.L().Info("created table schemas", zap.String("appId", appId), zap.String("catalog", catalog))
+		} else {
+			// If we already created the tables, then we only need to
+			// make sure the connection to the lake is ready.
+			err = loadSchemas(M, params, 0, 299)
+		}
 		if err != nil {
 			return err
 		}
+		created.Store(appId, true)
 		return nil
 	default:
 		return errors.New("unknown open mode")
 	}
 }
 
-func loadSchemas(M *Metabase, params []embedfs.EmbeddedParam) error {
+func loadSchemas(M *Metabase, params []embedfs.EmbeddedParam, start, end int) error {
 	// Create the tables.
 	schemas := embedfs.EmbeddedSchema.ListFiles()
 	slices.Sort(schemas)
 	zap.L().Debug("all schemas", zap.Any("schemas", schemas))
 	for _, schema := range schemas {
-		matched, err := regexp.MatchString(`^\d{2}.*`, schema)
-		if matched {
-			zap.L().Debug("loading schema", zap.String("schema", schema))
-			_, err = M.Exec(embedfs.EmbeddedSchema.Files[schema], params)
+		re := regexp.MustCompile(`^(?P<schemaIndex>\d{3})-.*`)
+		matches := re.FindStringSubmatch(schema)
+		schemaIndexIdx := re.SubexpIndex("schemaIndex")
+		if schemaIndexIdx >= 0 {
+			numStr := matches[schemaIndexIdx]
+			schemaNumber, err := strconv.Atoi(numStr)
 			if err != nil {
 				return err
+			}
+			if schemaNumber >= start && schemaNumber <= end {
+				zap.L().Debug("loading schema", zap.String("schema", schema))
+				_, err = M.Exec(embedfs.EmbeddedSchema.Files[schema], params)
+				if err != nil {
+					return err
+				}
 			}
 		}
 	}

@@ -3,11 +3,9 @@ package metabase
 import (
 	"database/sql"
 	"fmt"
-	"path"
 	"strings"
 
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/embedfs"
-	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
 
@@ -25,12 +23,12 @@ func (im *Metabase) ExecNoLock(theSql string, params []embedfs.EmbeddedParam) (s
 	var args []any = make([]any, 0)
 	var err error
 
-	params = append(params, embedfs.EmbeddedParam{
-		Name: "_app", Value: im.config.GetApp().AppId, Type: embedfs.EmbeddedString,
-	})
-	params = append(params, embedfs.EmbeddedParam{
-		Name: "_datapath", Value: path.Join(viper.GetString("storage.path"), im.config.GetApp().AppId), Type: embedfs.EmbeddedString,
-	})
+	// params = append(params, embedfs.EmbeddedParam{
+	// 	Name: "_app", Value: im.config.GetApp().AppId, Type: embedfs.EmbeddedString,
+	// })
+	// params = append(params, embedfs.EmbeddedParam{
+	// 	Name: "_datapath", Value: path.Join(viper.GetString("storage.path"), im.config.GetApp().AppId), Type: embedfs.EmbeddedString,
+	// })
 
 	// Do mustache replacement
 	staches := make([]string, 0)

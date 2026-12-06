@@ -27,6 +27,9 @@ var minimum = []string{
 	constants.ENV_PREFIX + "STORAGE_PATH",
 	constants.ENV_PREFIX + "EXPORT_PATH",
 	constants.ENV_PREFIX + "LAKES",
+	constants.ENV_PREFIX + "POSTGRES_USER",
+	constants.ENV_PREFIX + "POSTGRES_PASSWORD",
+	constants.ENV_PREFIX + "POSTGRES_HOST",
 }
 
 func ConfirmEnvVars() error {
