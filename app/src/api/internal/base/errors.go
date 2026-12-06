@@ -26,6 +26,8 @@ const (
 	CouldNotReadList
 	ErrorReadingDBRows
 	CouldNotCreateGroup
+	RequireAsyncHeader
+	IncorrectJobId
 )
 
 func (s ErrorMessage) String() string {
@@ -70,6 +72,10 @@ func (s ErrorMessage) String() string {
 		return "error reading rows"
 	case CouldNotCreateGroup:
 		return "could not create group"
+	case RequireAsyncHeader:
+		return `"prefer" header must be "respond-async"`
+	case IncorrectJobId:
+		return "incorrect job id"
 	default:
 		return "guru meditation error " + uuid.NewV4().String()
 	}

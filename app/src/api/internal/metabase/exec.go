@@ -21,7 +21,7 @@ func GetArg(name string, params []embedfs.EmbeddedParam) string {
 	return "NOARGVALUE"
 }
 
-func ExecNoLock(im *Metabase, theSql string, params []embedfs.EmbeddedParam) (sql.Result, error) {
+func (im *Metabase) ExecNoLock(theSql string, params []embedfs.EmbeddedParam) (sql.Result, error) {
 	var args []any = make([]any, 0)
 	var err error
 
@@ -90,7 +90,7 @@ func isComment(q string) bool {
 	return strings.HasPrefix(q, "--")
 }
 
-func Exec(im *Metabase, theSql string, params []embedfs.EmbeddedParam) (sql.Result, error) {
+func (im *Metabase) Exec(theSql string, params []embedfs.EmbeddedParam) (sql.Result, error) {
 	im.Lock("Exec")
 	// Split the SQL into multiple queries
 	queries := strings.Split(theSql, ";")
@@ -101,7 +101,7 @@ func Exec(im *Metabase, theSql string, params []embedfs.EmbeddedParam) (sql.Resu
 		trimmed := strings.TrimSpace(q)
 		if len(trimmed) > 0 && !isComment(trimmed) {
 			zap.L().Debug("query", zap.String("q", trimmed))
-			res, err = ExecNoLock(im, trimmed, params)
+			res, err = im.ExecNoLock(trimmed, params)
 			if err != nil {
 				return nil, err
 			}

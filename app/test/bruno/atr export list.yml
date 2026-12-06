@@ -5,10 +5,12 @@ info:
 
 http:
   method: POST
-  url: "{{scheme}}://{{host}}:{{port}}/v1/Group/241f1dc6-46b6-4a29-8262-86a2d61e0b05/$davinci-data-export"
+  url: "{{scheme}}://{{host}}:{{port}}/v1/Group/{{id}}/$davinci-data-export"
   headers:
     - name: x-api-key
       value: "{{api-key-abcd}}"
+    - name: Prefer
+      value: respond-async
   body:
     type: json
     data: |-
@@ -18,6 +20,9 @@ http:
   auth: inherit
 
 runtime:
+  variables:
+    - name: id
+      value: 241f1dc6-46b6-4a29-8262-86a2d61e0b05
   scripts:
     - type: before-request
       code: |-

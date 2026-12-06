@@ -1,0 +1,24 @@
+info:
+  name: check job status
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{scheme}}://{{host}}:{{port}}/v1/jobs/{{id}}"
+  headers:
+    - name: x-api-key
+      value: "{{api-key-abcd}}"
+  auth: inherit
+
+runtime:
+  variables:
+    - name: id
+      value: e53a6607-6dcf-4d5f-b0f7-9c4d8b64c270
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

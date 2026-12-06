@@ -6,7 +6,6 @@ import (
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/base"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/constants"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/embedfs"
-	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/metabase"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/types"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -67,7 +66,7 @@ func ListUpdate(c *gin.Context, source ListUpdateSource) {
 		ServerError(c, err, base.CouldNotGetDuckLake)
 	}
 
-	err = metabase.BeginTransaction(mb)
+	err = mb.BeginTransaction()
 	if err != nil {
 		ServerError(c, err, base.CouldNotBeginTransaction)
 		return
@@ -75,7 +74,7 @@ func ListUpdate(c *gin.Context, source ListUpdateSource) {
 	defer func() {
 		if err != nil {
 			zap.L().Error("have to roll back!", zap.Error(err))
-			err = metabase.RollbackTransaction(mb)
+			err = mb.RollbackTransaction()
 			if err != nil {
 				zap.L().Error("it gets worse! cannot roll back!", zap.Error(err))
 				panic("panicking because we cannot roll back")
@@ -85,7 +84,7 @@ func ListUpdate(c *gin.Context, source ListUpdateSource) {
 
 	// If we are replacing the list wholesale, we have to delete the list first.
 	if source == ListUpdateReplaceWholesale {
-		_, err = metabase.Exec(mb, "DELETE FROM lake.member WHERE groupId = $groupId;",
+		_, err = mb.Exec("DELETE FROM lake.member WHERE groupId = $groupId;",
 			[]embedfs.EmbeddedParam{
 				{Name: "keyId", Value: app.KeyId, Type: embedfs.EmbeddedString},
 				{Name: "groupId", Value: groupId, Type: embedfs.EmbeddedString},
@@ -98,7 +97,7 @@ func ListUpdate(c *gin.Context, source ListUpdateSource) {
 
 	// Add the members in, no matter what.
 	for _, member := range ulb.Members {
-		_, err = metabase.Exec(mb, embedfs.EmbeddedEndpoints.GetOrPanic("add_member"),
+		_, err = mb.Exec(embedfs.EmbeddedEndpoints.GetOrPanic("add_member"),
 			[]embedfs.EmbeddedParam{
 				{Name: "keyId", Value: app.KeyId, Type: embedfs.EmbeddedString},
 				{Name: "groupId", Value: groupId, Type: embedfs.EmbeddedString},
@@ -115,7 +114,7 @@ func ListUpdate(c *gin.Context, source ListUpdateSource) {
 			return
 		}
 	}
-	err = metabase.EndTransaction(mb)
+	err = mb.EndTransaction()
 	if err != nil {
 		ServerError(c, err, base.CouldNotEndTransaction)
 		return

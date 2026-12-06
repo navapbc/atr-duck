@@ -4,8 +4,8 @@ import (
 	"time"
 
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/base"
+	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/constants"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/embedfs"
-	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/metabase"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/types"
 	"github.com/gin-gonic/gin"
 )
@@ -27,33 +27,18 @@ func AddMember(c *gin.Context) {
 	}
 	groupId := c.Param("id")
 
-	app, mb, err, baseError := Boilerplate(c)
+	app := types.App{
+		AppId: base.GetOrPanic(c, constants.ITSLOG_APPID),
+		KeyId: base.GetOrPanic(c, constants.ITSLOG_KEYID),
+	}
+	mb, err, baseError := Boilerplate(app)
 	if baseError != base.NoError {
 		ServerError(c, err, baseError)
 		return
 	}
 	defer mb.Close()
-	// We need the AppId and KeyId, which the middleware attached
-	// app := types.App{
-	// 	AppId: base.GetOrPanic(c, constants.ITSLOG_APPID),
-	// 	KeyId: base.GetOrPanic(c, constants.ITSLOG_KEYID),
-	// }
 
-	// cp := &metabase.LakeParams{
-	// 	App: app,
-	// }
-	// mb, err := metabase.NewLakeDatabase(cp)
-	// if err != nil {
-	// 	ServerError(c, err, base.CouldNotInitDB)
-	// 	return
-	// }
-	// err = mb.Open(metabase.OpenLake)
-	// if err != nil {
-	// 	ServerError(c, err, base.CouldNotOpenDB)
-	// 	return
-	// }
-
-	_, err = metabase.Exec(mb, embedfs.EmbeddedEndpoints.GetOrPanic("add_member"),
+	_, err = mb.Exec(embedfs.EmbeddedEndpoints.GetOrPanic("add_member"),
 		[]embedfs.EmbeddedParam{
 			{Name: "keyId", Value: app.KeyId, Type: embedfs.EmbeddedString},
 			{Name: "groupId", Value: groupId, Type: embedfs.EmbeddedString},

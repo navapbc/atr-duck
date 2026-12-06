@@ -18,15 +18,15 @@ import (
 //
 //	##### ##  #######  ######## ##     ##    ##
 
-func Query(m *Metabase, theSql string, params []embedfs.EmbeddedParam) (*sql.Rows, error) {
+func (m *Metabase) Query(theSql string, params []embedfs.EmbeddedParam) (*sql.Rows, error) {
 
 	m.Lock("Query")
-	res, err := QueryNoLock(m, theSql, params)
+	res, err := m.QueryNoLock(theSql, params)
 	m.Unlock("Query")
 	return res, err
 }
 
-func QueryNoLock(m *Metabase, theSql string, params []embedfs.EmbeddedParam) (*sql.Rows, error) {
+func (m *Metabase) QueryNoLock(theSql string, params []embedfs.EmbeddedParam) (*sql.Rows, error) {
 
 	args, err := PrepareNamedArgs(theSql, params)
 	if err != nil {
@@ -52,7 +52,7 @@ func QueryNoLock(m *Metabase, theSql string, params []embedfs.EmbeddedParam) (*s
 // ##    ##  ##     ## ##       ##    ##     ##    ##    ##  ##     ## ##  ##  ##
 //  ##### ##  #######  ######## ##     ##    ##    ##     ##  #######   ###  ###
 
-func QueryRow(m *Metabase, theSql string, params []embedfs.EmbeddedParam) *sql.Row {
+func (m *Metabase) QueryRow(theSql string, params []embedfs.EmbeddedParam) *sql.Row {
 	var row *sql.Row
 	m.Lock("QueryRow")
 

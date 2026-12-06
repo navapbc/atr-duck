@@ -1,7 +1,6 @@
 package metabase
 
 import (
-	"context"
 	"database/sql"
 	"errors"
 	"os"
@@ -11,7 +10,6 @@ import (
 
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/embedfs"
 	_ "github.com/duckdb/duckdb-go/v2"
-	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
 
@@ -21,7 +19,6 @@ type Metabase struct {
 	lock     sync.Mutex
 	path     string
 	filename string
-	Context  context.Context
 	db       *sql.DB
 	tx       *sql.Tx
 	location FilesystemLocation
@@ -55,7 +52,6 @@ func NewMetabase(kind MetaType, filename string) (*Metabase, error) {
 
 	return &Metabase{
 		Kind:     kind,
-		Context:  context.Background(),
 		db:       nil,
 		tx:       nil,
 		path:     getPath(kind),
@@ -67,7 +63,6 @@ func NewMemDatabase() (*Metabase, error) {
 
 	return &Metabase{
 		Kind:     Memory,
-		Context:  context.Background(),
 		db:       nil,
 		tx:       nil,
 		path:     getPath(Memory),
@@ -78,37 +73,16 @@ func NewMemDatabase() (*Metabase, error) {
 func NewLakeDatabase(config MetaParams) (*Metabase, error) {
 	//config.(*OpenParams).UUID = uuid.NewV4().String()
 	return &Metabase{
-		Kind:    Lake,
-		Context: context.Background(),
-		db:      nil,
-		tx:      nil,
-		path:    getPath(Lake),
-		config:  config,
-	}, nil
-}
-
-func NewInstanceDatabase(config MetaParams) (*Metabase, error) {
-	config.(*InstanceParams).instanceId = viper.GetString("instance.id")
-	return &Metabase{
-		Kind:    Instance,
-		Context: context.Background(),
-		db:      nil,
-		tx:      nil,
-		path:    getPath(Instance),
-		config:  config,
+		Kind:   Lake,
+		db:     nil,
+		tx:     nil,
+		path:   getPath(Lake),
+		config: config,
 	}, nil
 }
 
 func (M *Metabase) GetDB() *sql.DB {
 	return M.db
-}
-
-func (M *Metabase) GetContext() context.Context {
-	return M.Context
-}
-
-func (M *Metabase) ContextDone() {
-	M.Context.Done()
 }
 
 func (M *Metabase) FullFilename() string {
@@ -187,7 +161,7 @@ func loadSchemas(M *Metabase, params []embedfs.EmbeddedParam) error {
 		matched, err := regexp.MatchString(`^\d{2}.*`, schema)
 		if matched {
 			zap.L().Debug("loading schema", zap.String("schema", schema))
-			_, err = Exec(M, embedfs.EmbeddedSchema.Files[schema], params)
+			_, err = M.Exec(embedfs.EmbeddedSchema.Files[schema], params)
 			if err != nil {
 				return err
 			}

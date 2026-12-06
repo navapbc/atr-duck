@@ -8,7 +8,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func BeginTransaction(M *Metabase) error {
+func (M *Metabase) BeginTransaction() error {
 	zap.L().Debug("== BEGIN TRANSACTION ==")
 	tx, err := M.GetDB().BeginTx(context.Background(), nil)
 	// M.GetDB().Exec("BEGIN TRANSACTION;")
@@ -19,7 +19,7 @@ func BeginTransaction(M *Metabase) error {
 	return nil
 }
 
-func EndTransaction(M *Metabase) error {
+func (M *Metabase) EndTransaction() error {
 	zap.L().Debug("== END TRANSACTION ==")
 	// M.GetDB().Exec("COMMIT;")
 	err := M.tx.Commit()
@@ -30,7 +30,7 @@ func EndTransaction(M *Metabase) error {
 	return nil
 }
 
-func RollbackTransaction(M *Metabase) error {
+func (M *Metabase) RollbackTransaction() error {
 	zap.L().Debug("== ABORT TRANSACTION ==")
 	err := M.tx.Rollback()
 	M.tx = nil

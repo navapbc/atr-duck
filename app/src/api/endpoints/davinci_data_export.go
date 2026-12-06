@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path"
 	"time"
+	"uuid"
 
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/base"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/constants"
@@ -44,34 +45,23 @@ func DaVinciExport(c *gin.Context) {
 		return
 	}
 	groupId := c.Param("id")
-	// preferAsync := false
-	// if c.GetHeader("Prefer") != "respond-async" {
-	// 	preferAsync = true
-	// }
+	if c.GetHeader("Prefer") != "respond-async" {
+		BadRequest(c, errors.New("missing header"), base.RequireAsyncHeader)
+		return
+	}
 
 	if dveb.UnderscoreType != "Patient" {
 		BadRequest(c, errors.New("invalid export param"), base.OnlyPatientExport)
 		return
 	}
 
-	// We need the AppId and KeyId, which the middleware attached
 	app := types.App{
 		AppId: base.GetOrPanic(c, constants.ITSLOG_APPID),
 		KeyId: base.GetOrPanic(c, constants.ITSLOG_KEYID),
 	}
-
-	cp := &metabase.LakeParams{
-		App: app,
-	}
-	mb, err := metabase.NewLakeDatabase(cp)
+	mb, err, errMsg := Boilerplate(app)
 	if err != nil {
-		ServerError(c, err, base.CouldNotInitDB)
-		return
-	}
-	err = mb.Open(metabase.OpenLake)
-	if err != nil {
-		ServerError(c, err, base.CouldNotOpenDB)
-		return
+		ServerError(c, err, errMsg)
 	}
 	defer mb.Close()
 
@@ -84,29 +74,98 @@ func DaVinciExport(c *gin.Context) {
 		return
 	}
 
-	_, err = metabase.Exec(mb,
+	// We might break this out into a worker; either way, it will be async.
+	go LaunchJob(app, snapshotId, groupId)
+
+	GenericResponse(c, "job launched", types.M{
+		"id":         app.AppId,
+		"snapshotId": snapshotId,
+	})
+}
+
+func LaunchJob(app types.App, snapshotId int64, groupId string) {
+	mb, err, errMsg := Boilerplate(app)
+	if err != nil {
+		zap.L().Error("could not get db for job launch",
+			zap.Any("error msg", errMsg),
+			zap.Error(err))
+		return
+	}
+	_, err = mb.Exec(
 		embedfs.EmbeddedEndpoints.GetOrPanic("export_ndjson"),
 		[]embedfs.EmbeddedParam{
+			{Name: "appId", Value: app.AppId, Type: embedfs.EmbeddedString},
+			{Name: "keyId", Value: app.KeyId, Type: embedfs.EmbeddedString},
+			{Name: "groupId",
+				Value: groupId,
+				Type:  embedfs.EmbeddedString,
+			},
 			{Name: "snapshotId", Value: snapshotId, Type: embedfs.EmbeddedInt64},
 			{Name: "_exportDestination",
 				Value: path.Join(viper.GetString("export.path"), fmt.Sprintf("%s-%d.ndjson", groupId, snapshotId)),
 				Type:  embedfs.EmbeddedInt64,
 			},
+		})
+	if err != nil {
+		zap.L().Info("job failed to export", zap.Error(err))
+		return
+	}
+
+	// Update the jobs table
+	jobId := uuid.NewV4()
+	_, err = mb.Exec(
+		embedfs.EmbeddedEndpoints.GetOrPanic("job_start"),
+		[]embedfs.EmbeddedParam{
+			{Name: "keyId", Value: app.KeyId, Type: embedfs.EmbeddedString},
+			{Name: "appId", Value: app.AppId, Type: embedfs.EmbeddedString},
 			{Name: "groupId",
 				Value: groupId,
 				Type:  embedfs.EmbeddedString,
 			},
+			{Name: "jobId",
+				Value: jobId.String(),
+				Type:  embedfs.EmbeddedString,
+			},
+			{Name: "groupVersion", Value: snapshotId, Type: embedfs.EmbeddedInt64},
 		})
 	if err != nil {
-		ServerError(c, err, base.CouldNotExportNDJSON)
-		return
+		zap.L().Info("failed to record job start",
+			zap.String("groupId", groupId),
+			zap.String("jobId", jobId.String()),
+			zap.Error(err))
 	}
 
-	GenericResponse(c, "data exported", types.M{
-		"id":         cp.App.AppId,
-		"snapshotId": snapshotId,
-		// "remaining":  int64(time.Until(expires).Seconds()),
-	})
+	// Simulate it being done in 10 seconds
+	go func() {
+		time.Sleep(10 * time.Second)
+		mb, err, errMsg := Boilerplate(app)
+		if err != nil {
+			zap.L().Error("could not get db for job complete",
+				zap.Any("error msg", errMsg),
+				zap.Error(err))
+			return
+		}
+		zap.L().Debug("job complete",
+			zap.String("groupId", groupId),
+			zap.String("jobId", jobId.String()))
+		_, err = mb.Exec(
+			embedfs.EmbeddedEndpoints.GetOrPanic("job_complete"),
+			[]embedfs.EmbeddedParam{
+				{Name: "appId", Value: app.AppId, Type: embedfs.EmbeddedString},
+				{Name: "keyId", Value: app.KeyId, Type: embedfs.EmbeddedString},
+				{Name: "groupId",
+					Value: groupId,
+					Type:  embedfs.EmbeddedString,
+				},
+				{Name: "jobId",
+					Value: jobId.String(),
+					Type:  embedfs.EmbeddedString,
+				},
+			})
+		zap.L().Info("failed to record job complete",
+			zap.String("groupId", groupId),
+			zap.String("jobId", jobId.String()))
+	}()
 }
 
 func GetCachedSnapshotId(M *metabase.Metabase, app types.App, groupId string) (int64, time.Time, error) {
@@ -145,7 +204,7 @@ func GetCachedSnapshotId(M *metabase.Metabase, app types.App, groupId string) (i
 
 func GetSnapshotId(M *metabase.Metabase) (int64, error) {
 	// https://ducklake.select/docs/stable/duckdb/usage/snapshots
-	row := metabase.QueryRow(M,
+	row := M.QueryRow(
 		embedfs.EmbeddedEndpoints.GetOrPanic("get_snapshot"),
 		[]embedfs.EmbeddedParam{})
 	if row.Err() != nil {

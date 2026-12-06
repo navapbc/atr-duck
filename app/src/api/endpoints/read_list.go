@@ -2,8 +2,8 @@ package endpoints
 
 import (
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/base"
+	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/constants"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/embedfs"
-	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/metabase"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/types"
 	"github.com/gin-gonic/gin"
 )
@@ -19,13 +19,17 @@ func ReadList(c *gin.Context) {
 		return
 	}
 
-	_, mb, err, baseError := Boilerplate(c)
+	app := types.App{
+		AppId: base.GetOrPanic(c, constants.ITSLOG_APPID),
+		KeyId: base.GetOrPanic(c, constants.ITSLOG_KEYID),
+	}
+	mb, err, baseError := Boilerplate(app)
 	if baseError != base.NoError {
 		ServerError(c, err, baseError)
 		return
 	}
 
-	rows, err := metabase.Query(mb, embedfs.EmbeddedEndpoints.GetOrPanic("read_list"),
+	rows, err := mb.Query(embedfs.EmbeddedEndpoints.GetOrPanic("read_list"),
 		[]embedfs.EmbeddedParam{
 			{Name: "atr_list", Value: string(amb.AtrList), Type: embedfs.EmbeddedString},
 		})

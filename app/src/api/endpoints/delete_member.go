@@ -45,7 +45,7 @@ func DeleteMember(c *gin.Context) {
 		return
 	}
 
-	res, err := metabase.Exec(mb, embedfs.EmbeddedEndpoints.GetOrPanic("delete_member"),
+	res, err := mb.Exec(embedfs.EmbeddedEndpoints.GetOrPanic("delete_member"),
 		[]embedfs.EmbeddedParam{
 			{Name: "groupId", Value: groupId, Type: embedfs.EmbeddedString},
 			{Name: "memberId", Value: dmb.MemberId, Type: embedfs.EmbeddedString},

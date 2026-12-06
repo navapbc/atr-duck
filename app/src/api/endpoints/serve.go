@@ -1,7 +1,6 @@
 package endpoints
 
 import (
-	"context"
 	"fmt"
 	"log"
 	"strings"
@@ -9,7 +8,6 @@ import (
 
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/base"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/constants"
-	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/csp"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/types"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-contrib/pprof"
@@ -34,15 +32,7 @@ func SetupRouter(params types.ServeParams) *gin.Engine {
 	buffer_flushwaitsec := viper.GetInt("buffer.flushwaitsec")
 	log.Printf("buffer length: %d flushwaitsec: %d\n", buffer_length, buffer_flushwaitsec)
 
-	// Build the process network for buffering and
-	// saving events that come in via the API
-	ch_eb := make(chan types.EventBuffer)
-	ch_evt := make(chan *types.Event)
-
-	go csp.Enqueue(context.Background(), ch_evt, ch_eb, buffer_length, buffer_flushwaitsec)
-	go csp.FlushBuffers(ch_eb)
-
-	engine := PourGin(ch_evt)
+	engine := PourGin()
 	if params.Mode == "debug" {
 		pprof.Register(engine, "dev/pprof")
 	}
@@ -67,13 +57,8 @@ func Serve(params types.ServeParams) {
 	_ = engine.Run(fmt.Sprintf("%s:%s", host, port))
 }
 
-func PourGin(ch_evt_out chan<- *types.Event) *gin.Engine {
+func PourGin() *gin.Engine {
 	router := gin.Default()
-
-	// Adding this will override the default logging in Gin.
-	// May be useful to flip entirely to zap.
-	// Also https://stackoverflow.com/questions/48780070/disable-request-logging-for-a-particular-go-gin-route
-	// gin.DefaultWriter = io.Discard
 
 	// We may want production mode.
 	// This is configured via the environment
@@ -86,7 +71,7 @@ func PourGin(ch_evt_out chan<- *types.Event) *gin.Engine {
 
 	log.Println("Setting default CORS handling")
 	router.Use(cors.New(cors.Config{
-		AllowMethods:     []string{"PUT", "GET", "POST", "OPTIONS"},
+		AllowMethods:     []string{"PUT", "GET", "POST", "PATCH", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "X-Api-Key"},
 		ExposeHeaders:    []string{"Content-Length"},
 		AllowAllOrigins:  true,
@@ -122,8 +107,6 @@ func addMetadataEndpoints(rG *gin.RouterGroup) {
 		constants.Test,
 	}
 	auth_adminV1.Use(AuthMiddleWare(permissions))
-	// auth_adminV1.GET(METADATA_STATUS, status.GinHandler)
-
 }
 
 // ATR ENDPOINTS
@@ -139,4 +122,5 @@ func addATREndpoints(rG *gin.RouterGroup) {
 	auth_adminV1.PUT(UPDATE_LIST, ListReplaceWholesale)
 	auth_adminV1.PATCH(UPDATE_LIST, ListBulkAdd)
 
+	auth_adminV1.GET(JOB_STATUS, CheckJobStatus)
 }

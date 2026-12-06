@@ -51,3 +51,7 @@ func GenericResponse(c *gin.Context, msg string, body any) {
 		"body":    body,
 	})
 }
+
+func JobNotDone(c *gin.Context) {
+	c.Status(http.StatusAccepted)
+}

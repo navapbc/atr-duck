@@ -21,6 +21,7 @@ const ADD_MEMBER = "/Group/:id/$member-add"
 const DAVINCI_EXPORT = "/Group/:id/$davinci-data-export"
 const DELETE_MEMBER = "/Group/:id/$member-remove"
 const UPDATE_LIST = "/Group/:id"
+const JOB_STATUS = "/jobs/:id"
 
 var SUMMARY_ALLOWED_KINDS = []string{
 	"daily",
