@@ -5,15 +5,15 @@ info:
 
 http:
   method: POST
-  url: "{{scheme}}://{{host}}:{{port}}/v1/Group/mallard/$member-remove"
+  url: "{{scheme}}://{{host}}:{{port}}/v1/Group/{{currentGroup}}/$member-remove"
   headers:
     - name: x-api-key
-      value: "{{api-key-bcde}}"
+      value: "{{api-key-abcd}}"
   body:
     type: json
     data: |-
       {
-        "memberId": "bob"
+        "memberId": "Patient/p-bob"
       }
   auth: inherit
 

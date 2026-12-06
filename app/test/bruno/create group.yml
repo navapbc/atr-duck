@@ -1,7 +1,7 @@
 info:
   name: create group
   type: http
-  seq: 1
+  seq: 2
 
 http:
   method: POST
@@ -16,6 +16,17 @@ http:
         "group_name": "my group name"
       }
   auth: inherit
+
+runtime:
+  actions:
+    - type: set-variable
+      phase: after-response
+      selector:
+        expression: res.body.body.groupId
+        method: jsonq
+      variable:
+        name: currentGroup
+        scope: runtime
 
 settings:
   encodeUrl: true

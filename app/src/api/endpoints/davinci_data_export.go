@@ -13,7 +13,6 @@ import (
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/metabase"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/types"
 	"github.com/gin-gonic/gin"
-	"github.com/jellydator/ttlcache/v3"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
 )
@@ -75,15 +74,17 @@ func DaVinciExport(c *gin.Context) {
 	}
 
 	// We might break this out into a worker; either way, it will be async.
-	go LaunchJob(app, snapshotId, groupId)
+	jobId := uuid.NewV4()
+	go LaunchJob(app, snapshotId, groupId, jobId.String())
 
 	GenericResponse(c, "job launched", types.M{
 		"id":         app.AppId,
 		"snapshotId": snapshotId,
+		"jobId":      jobId.String(),
 	})
 }
 
-func LaunchJob(app types.App, snapshotId int64, groupId string) {
+func LaunchJob(app types.App, snapshotId int64, groupId string, jobId string) {
 	mb, err, errMsg := Boilerplate(app)
 	if err != nil {
 		zap.L().Error("could not get db for job launch",
@@ -102,7 +103,7 @@ func LaunchJob(app types.App, snapshotId int64, groupId string) {
 			},
 			{Name: "snapshotId", Value: snapshotId, Type: embedfs.EmbeddedInt64},
 			{Name: "_exportDestination",
-				Value: path.Join(viper.GetString("export.path"), fmt.Sprintf("%s-%d.ndjson", groupId, snapshotId)),
+				Value: path.Join(viper.GetString("export.path"), fmt.Sprintf("%s_%s_%d.ndjson", groupId, jobId, snapshotId)),
 				Type:  embedfs.EmbeddedInt64,
 			},
 		})
@@ -112,7 +113,6 @@ func LaunchJob(app types.App, snapshotId int64, groupId string) {
 	}
 
 	// Update the jobs table
-	jobId := uuid.NewV4()
 	_, err = mb.Exec(
 		embedfs.EmbeddedEndpoints.GetOrPanic("job_start"),
 		[]embedfs.EmbeddedParam{
@@ -123,7 +123,7 @@ func LaunchJob(app types.App, snapshotId int64, groupId string) {
 				Type:  embedfs.EmbeddedString,
 			},
 			{Name: "jobId",
-				Value: jobId.String(),
+				Value: jobId,
 				Type:  embedfs.EmbeddedString,
 			},
 			{Name: "groupVersion", Value: snapshotId, Type: embedfs.EmbeddedInt64},
@@ -131,13 +131,13 @@ func LaunchJob(app types.App, snapshotId int64, groupId string) {
 	if err != nil {
 		zap.L().Info("failed to record job start",
 			zap.String("groupId", groupId),
-			zap.String("jobId", jobId.String()),
+			zap.String("jobId", jobId),
 			zap.Error(err))
 	}
 
 	// Simulate it being done in 10 seconds
 	go func() {
-		time.Sleep(10 * time.Second)
+		time.Sleep(constants.JOB_SIMULATION_TIME * time.Second)
 		mb, err, errMsg := Boilerplate(app)
 		if err != nil {
 			zap.L().Error("could not get db for job complete",
@@ -147,7 +147,7 @@ func LaunchJob(app types.App, snapshotId int64, groupId string) {
 		}
 		zap.L().Debug("job complete",
 			zap.String("groupId", groupId),
-			zap.String("jobId", jobId.String()))
+			zap.String("jobId", jobId))
 		_, err = mb.Exec(
 			embedfs.EmbeddedEndpoints.GetOrPanic("job_complete"),
 			[]embedfs.EmbeddedParam{
@@ -158,48 +158,14 @@ func LaunchJob(app types.App, snapshotId int64, groupId string) {
 					Type:  embedfs.EmbeddedString,
 				},
 				{Name: "jobId",
-					Value: jobId.String(),
+					Value: jobId,
 					Type:  embedfs.EmbeddedString,
 				},
 			})
 		zap.L().Info("failed to record job complete",
 			zap.String("groupId", groupId),
-			zap.String("jobId", jobId.String()))
+			zap.String("jobId", jobId))
 	}()
-}
-
-func GetCachedSnapshotId(M *metabase.Metabase, app types.App, groupId string) (int64, time.Time, error) {
-	// Did this client already start a download? Is it in the cache?
-	snapKey := fmt.Sprintf("%s-%s", app.AppId, groupId)
-	var snapshotId int64
-	var expires time.Time
-	if snapshotCache.Has(snapKey) {
-		// Use that snapshot ID
-		item := snapshotCache.Get(snapKey)
-		snapshotId = item.Value()
-		expires = item.ExpiresAt()
-		zap.L().Debug("snapshotId is in cache",
-			zap.String("groupId", groupId),
-			zap.Int64("snapshotId", snapshotId),
-			zap.String("expiresAt", expires.Format(time.RFC3339)))
-	} else {
-		var err error
-		snapshotId, err = GetSnapshotId(M)
-		if err != nil {
-			return -1, time.Now(), err
-		}
-		item := snapshotCache.Set(
-			snapKey,
-			snapshotId,
-			ttlcache.DefaultTTL)
-		expires = item.ExpiresAt()
-		zap.L().Debug("snapshotId being inserted",
-			zap.String("groupId", groupId),
-			zap.Int64("snapshotId", snapshotId),
-		//zap.String("expiresAt", expires.Format(time.RFC3339))
-		)
-	}
-	return snapshotId, expires, nil
 }
 
 func GetSnapshotId(M *metabase.Metabase) (int64, error) {
@@ -218,3 +184,37 @@ func GetSnapshotId(M *metabase.Metabase) (int64, error) {
 	zap.L().Info("snapshot", zap.Int64("snapshot_id", snapshot_id))
 	return snapshot_id, nil
 }
+
+// func GetCachedSnapshotId(M *metabase.Metabase, app types.App, groupId string) (int64, time.Time, error) {
+// 	// Did this client already start a download? Is it in the cache?
+// 	snapKey := fmt.Sprintf("%s-%s", app.AppId, groupId)
+// 	var snapshotId int64
+// 	var expires time.Time
+// 	if snapshotCache.Has(snapKey) {
+// 		// Use that snapshot ID
+// 		item := snapshotCache.Get(snapKey)
+// 		snapshotId = item.Value()
+// 		expires = item.ExpiresAt()
+// 		zap.L().Debug("snapshotId is in cache",
+// 			zap.String("groupId", groupId),
+// 			zap.Int64("snapshotId", snapshotId),
+// 			zap.String("expiresAt", expires.Format(time.RFC3339)))
+// 	} else {
+// 		var err error
+// 		snapshotId, err = GetSnapshotId(M)
+// 		if err != nil {
+// 			return -1, time.Now(), err
+// 		}
+// 		item := snapshotCache.Set(
+// 			snapKey,
+// 			snapshotId,
+// 			ttlcache.DefaultTTL)
+// 		expires = item.ExpiresAt()
+// 		zap.L().Debug("snapshotId being inserted",
+// 			zap.String("groupId", groupId),
+// 			zap.Int64("snapshotId", snapshotId),
+// 		//zap.String("expiresAt", expires.Format(time.RFC3339))
+// 		)
+// 	}
+// 	return snapshotId, expires, nil
+// }

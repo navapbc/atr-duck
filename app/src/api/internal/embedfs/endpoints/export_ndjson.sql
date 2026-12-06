@@ -1,6 +1,6 @@
 COPY (
         SELECT * 
-        FROM lake.member AT (VERSION => $snapshotId)
+        FROM lake.attribution AT (VERSION => $snapshotId)
         WHERE
             groupId = $groupId
     ) TO '{{_exportDestination}}' (FORMAT json)

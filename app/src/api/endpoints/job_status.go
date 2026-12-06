@@ -37,9 +37,12 @@ func CheckJobStatus(c *gin.Context) {
 		ServerError(c, err, base.Generic)
 		return
 	}
-	var completed time.Time
-	err = row.Scan(&completed)
+
+	var initiated time.Time
+	var completed sql.NullTime
+	err = row.Scan(&initiated, &completed)
 	if err != nil {
+		// If the job id does not match, say so
 		if errors.Is(err, sql.ErrNoRows) {
 			ServerError(c, err, base.IncorrectJobId)
 			return
@@ -48,9 +51,16 @@ func CheckJobStatus(c *gin.Context) {
 		return
 	}
 
-	// Handle the job not yet done case.
-	// Need to check if it is in the started table, but not in the completed table.
+	// We should at least have `initiated`
+	if completed.Time.IsZero() {
+		// We did not complete
+		JobNotDone(c)
+		return
+	}
+	// Otherwise... we're done.
 	GenericResponse(c, "job status", types.M{
-		"completed": completed,
+		"initiated": initiated,
+		"completed": completed.Time,
+		"jobId":     jobId,
 	})
 }

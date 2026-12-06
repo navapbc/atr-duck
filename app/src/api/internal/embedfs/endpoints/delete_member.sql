@@ -10,29 +10,36 @@ DELETE FROM lake.attribution
 WHERE
   groupId = $groupId
   AND
-  (
-    (
-      (LEN($memberId) > 0)
-      AND 
-      memberId = $memberId
-    )
-    OR
-    (
-      ( (LEN($memberId) > 0) AND (LEN($providerNpi) > 0)) 
-      AND 
-      (memberId = $memberId AND providerNpi = $providerNpi)
-    )
-    OR
-      (
-        (LEN($patientReference) > 0)
-        AND
-        (patientReference = $patientReference)
-      )
-    OR
-      (
-        ((LEN($patientReference) > 0) AND (LEN($providerReference) > 0))
-        AND
-        (patientReference = $patientReference AND providerReference = $providerReference)
-      )
-  )
+  memberId = $memberId
 ;
+
+-- DELETE FROM lake.member 
+-- WHERE
+--   groupId = $groupId
+--   AND
+--   (
+--     (
+--       (LEN($memberId) > 0)
+--       AND 
+--       memberId = $memberId
+--     )
+--     OR
+--     (
+--       ( (LEN($memberId) > 0) AND (LEN($providerNpi) > 0)) 
+--       AND 
+--       (memberId = $memberId AND providerNpi = $providerNpi)
+--     )
+--     OR
+--       (
+--         (LEN($patientReference) > 0)
+--         AND
+--         (patientReference = $patientReference)
+--       )
+--     OR
+--       (
+--         ((LEN($patientReference) > 0) AND (LEN($providerReference) > 0))
+--         AND
+--         (patientReference = $patientReference AND providerReference = $providerReference)
+--       )
+--   )
+-- ;

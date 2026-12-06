@@ -99,6 +99,7 @@ func ListUpdate(c *gin.Context, source ListUpdateSource) {
 	for _, member := range ulb.Members {
 		_, err = mb.Exec(embedfs.EmbeddedEndpoints.GetOrPanic("add_member"),
 			[]embedfs.EmbeddedParam{
+				{Name: "appId", Value: app.AppId, Type: embedfs.EmbeddedString},
 				{Name: "keyId", Value: app.KeyId, Type: embedfs.EmbeddedString},
 				{Name: "groupId", Value: groupId, Type: embedfs.EmbeddedString},
 				{Name: "memberId", Value: member.Entity.Reference, Type: embedfs.EmbeddedString},

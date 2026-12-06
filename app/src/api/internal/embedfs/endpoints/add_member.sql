@@ -7,7 +7,7 @@ INSERT INTO lake.member (
   providerReference,
   periodStart,
   periodEnd
- ) VALUES (
+) VALUES (
   $keyId,
   $groupId,
   $memberId,
@@ -16,4 +16,8 @@ INSERT INTO lake.member (
   $providerReference,
   $periodStart,
   $periodEnd
-)
+);
+INSERT INTO lake.attribution
+  (keyId, appId, groupId, memberId)
+  VALUES 
+  ($keyId, $appId, $groupId, $memberId);

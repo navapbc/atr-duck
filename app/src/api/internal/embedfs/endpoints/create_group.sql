@@ -1,5 +1,5 @@
 INSERT INTO lake.group 
-    (keyId, groupId, groupName, organizationId)
+    (keyId, appId, groupId, groupName, organizationId)
     VALUES
-    ($keyId, $groupId, $groupName, $appId)
+    ($keyId, $appId, $groupId, $groupName, $appId)
 ;

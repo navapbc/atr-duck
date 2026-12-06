@@ -49,10 +49,6 @@ func DeleteMember(c *gin.Context) {
 		[]embedfs.EmbeddedParam{
 			{Name: "groupId", Value: groupId, Type: embedfs.EmbeddedString},
 			{Name: "memberId", Value: dmb.MemberId, Type: embedfs.EmbeddedString},
-			{Name: "providerNpi", Value: dmb.ProviderNpi, Type: embedfs.EmbeddedString},
-			{Name: "patientReference", Value: dmb.PatientReference, Type: embedfs.EmbeddedString},
-			{Name: "providerReference", Value: dmb.ProviderReference, Type: embedfs.EmbeddedString},
-			// {Name: "coverageReference", Value: dmb.CoverageReference, Type: embedfs.EmbeddedString},
 		})
 	mb.Close()
 	if err != nil {

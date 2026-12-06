@@ -1,11 +1,11 @@
 info:
   name: atr export list
   type: http
-  seq: 14
+  seq: 6
 
 http:
   method: POST
-  url: "{{scheme}}://{{host}}:{{port}}/v1/Group/{{id}}/$davinci-data-export"
+  url: "{{scheme}}://{{host}}:{{port}}/v1/Group/{{currentGroup}}/$davinci-data-export"
   headers:
     - name: x-api-key
       value: "{{api-key-abcd}}"
@@ -20,9 +20,6 @@ http:
   auth: inherit
 
 runtime:
-  variables:
-    - name: id
-      value: 241f1dc6-46b6-4a29-8262-86a2d61e0b05
   scripts:
     - type: before-request
       code: |-
@@ -42,6 +39,23 @@ runtime:
                    "-" + 
                    getRandomWord(desk)
                   );
+  actions:
+    - type: set-variable
+      phase: after-response
+      selector:
+        expression: res.body.body.jobId
+        method: jsonq
+      variable:
+        name: currentJob
+        scope: runtime
+    - type: set-variable
+      phase: after-response
+      selector:
+        expression: res.body.body.snapshotId
+        method: jsonq
+      variable:
+        name: currentSnapshot
+        scope: runtime
 
 settings:
   encodeUrl: true

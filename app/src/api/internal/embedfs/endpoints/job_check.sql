@@ -1,12 +1,12 @@
 SELECT 
-    completed
-    FROM lake.job_completed
+    initiated, completed
+    FROM lake.job
     WHERE 
         keyId = $keyId
         AND
         appId = $appId
         AND
         jobId = $jobId
-    ORDER BY completed DESC
+    ORDER BY initiated DESC
     LIMIT 1
 ;

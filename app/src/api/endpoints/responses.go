@@ -10,14 +10,14 @@ import (
 func StatusOk(c *gin.Context, msg base.ErrorMessage) {
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "ok",
-		"message": msg,
+		"message": msg.String(),
 	})
 }
 
 func StatusCreated(c *gin.Context, msg base.ErrorMessage) {
 	c.JSON(http.StatusCreated, gin.H{
 		"status":  "ok",
-		"message": msg,
+		"message": msg.String(),
 	})
 }
 
@@ -25,7 +25,7 @@ func BadRequest(c *gin.Context, err error, msg base.ErrorMessage) {
 	c.JSON(http.StatusBadRequest, gin.H{
 		"status":  "error",
 		"error":   err.Error(),
-		"message": msg,
+		"message": msg.String(),
 	})
 }
 
@@ -40,7 +40,7 @@ func ServerError(c *gin.Context, err error, msg base.ErrorMessage) {
 func ContentNotFound(c *gin.Context, err error, msg base.ErrorMessage) {
 	c.JSON(http.StatusNoContent, gin.H{
 		"status":  "ok",
-		"message": msg,
+		"message": msg.String(),
 	})
 }
 
