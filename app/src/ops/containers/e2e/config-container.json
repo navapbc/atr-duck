@@ -1,16 +1,22 @@
 {
-    "ITSLOG_SERVE_HOST": "proxy",
-    "ITSLOG_SERVE_PORT": "8888",
-    "ITSLOG_APIKEY_PUPPERLOG": {
-        "app_id": "pupper",
-        "key_id": "pup_logging",
-        "permission": "log",
+    "ATRDUCK_SERVE_HOST": "atrduck",
+    "ATRDUCK_SERVE_PORT": "8888",
+    "ATRDUCK_APIKEY_ABCD": {
+        "app_id": "abcd",
+        "key_id": "key_abcd",
+        "permission": "admin",
         "key": "1234567890123456123456789012345612345678901234561234567890123456"
     },
-    "ITSLOG_APIKEY_PUPPERADMIN": {
-        "app_id": "pupper",
-        "key_id": "pup_admin",
+    "ATRDUCK_APIKEY_BCDE": {
+        "app_id": "bcde",
+        "key_id": "key_bcde",
         "permission": "admin",
         "key": "abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh"
+    },
+    "ATRDUCK_APIKEY_CDEF": {
+        "app_id": "cdef",
+        "key_id": "key_cdef",
+        "permission": "admin",
+        "key": "12345678abcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh12345678"
     }
 }

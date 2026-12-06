@@ -18,6 +18,7 @@
                 "ATRDUCK_SERVE_PORT": "8888",
                 "ATRDUCK_APIKEY_ABCD": "{\"app_id\": \"abcd\", \"key_id\": \"abcd_1\", \"permission\": \"admin\", \"key\": \"1234567890123456123456789012345612345678901234561234567890123456\"}",
                 "ATRDUCK_APIKEY_BCDE": "{\"app_id\": \"bcde\", \"key_id\": \"bcde_1\", \"permission\": \"admin\", \"key\": \"abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh\"}",
+                "ATRDUCK_APIKEY_CDEF": "{\"app_id\": \"cdef\", \"key_id\": \"cdef_1\", \"permission\": \"admin\", \"key\": \"12345678abcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh12345678\"}",
                 "ATRDUCK_BUFFER_FLUSHWAITSEC": "1",
                 "ATRDUCK_BUFFER_LENGTH": "2000",
                 "ATRDUCK_GINMODE": "debug",

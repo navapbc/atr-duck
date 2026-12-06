@@ -3,11 +3,11 @@ include:
 services:
   
   e2e:
-    image: itslog-e2e
+    image: atrduck-e2e
     command: python3 /app/e2e.py --env config-container.json
     volumes:
       - ./e2e/config-container.json:/app/config-container.json
     depends_on:
-      itslog:
+      atrduck:
         condition: service_healthy
 

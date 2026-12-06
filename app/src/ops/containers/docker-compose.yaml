@@ -1,23 +1,27 @@
 services:
-  # itslog:
-  #   image: itslog-api
-  #   command: /app/entrypoint.bash
-  #   # https://github.com/docker/compose/issues/10452#issuecomment-2744173626
-  #   attach: false
-  #   stdin_open: true
-  #   tty: true
-  #   deploy:
-  #     replicas: 2
-  #   volumes:
-  #     - ${HOME}/.its-log/data:/data
-  #     - ${HOME}/.its-log/archive:/archive
-  #     - ${HOME}/.its-log/export:/export
-  #   healthcheck:
-  #     test: ["CMD", "curl", "-f", "http://localhost:8888/v1/health"]
-  #     interval: 300s
-  #     retries: 1
-  #     start_period: 5s
-  #     timeout: 3s
+  atrduck:
+    image: atrduck-api
+    command: /app/entrypoint.bash
+    attach: true
+    stdin_open: true
+    tty: true
+    ports:
+      - "8888:8888"
+    # deploy:
+    #   replicas: 2
+    volumes:
+      - ${HOME}/.atrduck/data:/data
+      - ${HOME}/.atrduck/archive:/archive
+      - ${HOME}/.atrduck/export:/export
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8888/v1/health"]
+      interval: 300s
+      retries: 1
+      start_period: 5s
+      timeout: 3s
+    depends_on:
+      db:
+        condition: service_healthy
   # proxy:
   #   image: nginx:alpine
   #   attach: false
@@ -31,30 +35,30 @@ services:
   #   depends_on:
   #     - itslog
 
-  ministack:
-    build: .
-    image: ministackorg/ministack:latest
-    container_name: ministack
-    ports:
-      - "4566:4566"
-    expose:
-      - "4566"
-      # - "25432-25499:25432-25499"  # Aurora DSQL cluster endpoints (DSQL data plane)
-    environment:
-      - GATEWAY_PORT=4566
-      - LOG_LEVEL=DEBUG
-      - PERSIST_STATE=1
-      - S3_PERSIST=1
-    volumes:
-      - ${HOME}/.atrduck/mini/state:/tmp/ministack-state
-      - ${HOME}/.atrduck/mini/s3:/tmp/ministack-data/s3
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4566/_ministack/health')"]
-      interval: 10s
-      timeout: 3s
-      retries: 3
-      start_period: 5s
-    restart: unless-stopped
+  # ministack:
+  #   build: .
+  #   image: ministackorg/ministack:latest
+  #   container_name: ministack
+  #   ports:
+  #     - "4566:4566"
+  #   expose:
+  #     - "4566"
+  #     # - "25432-25499:25432-25499"  # Aurora DSQL cluster endpoints (DSQL data plane)
+  #   environment:
+  #     - GATEWAY_PORT=4566
+  #     - LOG_LEVEL=DEBUG
+  #     - PERSIST_STATE=1
+  #     - S3_PERSIST=1
+  #   volumes:
+  #     - ${HOME}/.atrduck/mini/state:/tmp/ministack-state
+  #     - ${HOME}/.atrduck/mini/s3:/tmp/ministack-data/s3
+  #   healthcheck:
+  #     test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4566/_ministack/health')"]
+  #     interval: 10s
+  #     timeout: 3s
+  #     retries: 3
+  #     start_period: 5s
+  #   restart: unless-stopped
 
   db:
     image: postgres:17

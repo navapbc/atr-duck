@@ -38,7 +38,10 @@ func serve_cmd(cmd *cobra.Command, args []string) {
 
 	// Load the API keys from the environment
 	err = base.GetApiKeys()
-	zap.L().Debug("found API keys", zap.Int("length", len(base.LiveKeys)))
+	zap.L().Info("found API keys", zap.Int("length", len(base.LiveKeys)))
+	for _, key := range base.LiveKeys {
+		zap.L().Info("key id", zap.String("AppId", key.AppId), zap.String("KeyId", key.KeyId))
+	}
 	if err != nil {
 		zap.L().Error(err.Error())
 		os.Exit(-2)

@@ -1,22 +1,131 @@
 import click
+import sys
 from pathlib import Path
+import random
+import requests
 from tests import (
     params,
-    test_create_etl,
-    test_run_etl,
-    test_pocketchange,
     wait_for_healthcheck,
-    test_sequential_event_logging,
-    test_consolidate
 
 )
 
-# Waits until the its-log healthcheck returns a good value.
-# Useful for debugging
+from faker import Faker
+
+fake = Faker()
 
 
-def test_insert_summary(PARAMS):
-    pass
+def random_date():
+    return fake.date_between()
+
+
+def random_bene_id():
+    name = fake.name()
+    name = name.replace(" ", "-")
+    return name.lower()
+
+
+class Group:
+    data = {}
+    members = []
+    groupId = None
+    org = None
+
+    def __init__(self, params, org):
+        self.params = params
+        self.org = org
+        self.create_group()
+        bene = random_bene_id()
+        self.add_member(bene)
+
+    def create_group(self):
+        url = f'{self.params.base()}/v1/Group'
+        res: requests.Response = self.params.session().post(url,
+                                                            headers=self.params.headers(
+                                                                self.org),
+                                                            json={
+                                                                "group_name": self.org,
+                                                            },
+                                                            timeout=self.params.get("TIMEOUT"))
+        if res.status_code > 200:
+            print("create_group failed", res.text)
+            sys.exit()
+        else:
+            j = res.json()
+            self.groupId = j["body"]["groupId"]
+            print("initialized as groupId: ", self.groupId)
+
+    def add_member(self, bene):
+        self.members.append(bene)
+        url = f'{self.params.base()}/v1/Group/{self.groupId}/$member-add'
+        body = {
+            "memberId": bene,
+        }
+        res: requests.Response = self.params.session().post(url,
+                                                            headers=self.params.headers(
+                                                                self.org),
+                                                            json=body,
+                                                            timeout=self.params.get("TIMEOUT"))
+        if res.status_code > 200:
+            print("add_member failed", res.text)
+            sys.exit()
+
+    def remove_member(self, bene):
+        if bene in self.members:
+            self.members.remove(bene)
+            url = f'{self.params.base()}/v1/Group/{self.groupId}/$member-remove'
+            body = {
+                "memberId": bene,
+            }
+            res: requests.Response = self.params.session().post(url,
+                                                                headers=self.params.headers(
+                                                                    self.org),
+                                                                json=body,
+                                                                timeout=self.params.get("TIMEOUT"))
+            if res.status_code > 200:
+                print("remove_member failed", res.text)
+                sys.exit()
+
+    def add_or_remove(self):
+        bene = random_bene_id()
+        if random.choice(["add", "remove"]) == "add":
+            self.add_member(bene)
+        else:
+            if len(self.members) > 0:
+                bene = random.choice(self.members)
+                self.remove_member(bene)
+
+    def add_or_remove_list(self, low, high):
+        num_benes = random.randint(low, high)
+        if len(self.members) < num_benes:
+            list_of_benes = []
+            for _ in range(low, high):
+                id = random_bene_id()
+                member = {
+                    "entity": {
+                        "reference": f"Patient/p-{id}",
+                        "display": id
+                    },
+                    "period": {
+                        "start": "2022-03-03T00:00:00Z",
+                        "end": "2025-01-05T00:00:00Z"
+                    }
+                }
+                list_of_benes.append(member)
+            url = f'{self.params.base()}/v1/Group/{self.groupId}'
+            rand_provider_number = random.randint(0, 999999)
+            body = {
+                "providerNpi": f"NPI/npi-{rand_provider_number:06d}",
+                "providerReference": f"Provider/provider-{rand_provider_number:06d}",
+                "members": list_of_benes,
+            }
+            res: requests.Response = self.params.session().put(url,
+                                                               headers=self.params.headers(
+                                                                   self.org),
+                                                               json=body,
+                                                               timeout=len(list_of_benes))
+            if res.status_code > 200:
+                print("add_or_remove_list failed", res.text)
+                sys.exit()
 
 
 @click.command()
@@ -24,46 +133,29 @@ def test_insert_summary(PARAMS):
 def main(env):
     # For multiprocessing
     # Becomes global per process
-    PARAMS = params.Params(env)
+    simparams = params.Params(env)
 
-    wait_for_healthcheck(PARAMS)
-    # Log some events
-    test_sequential_event_logging(PARAMS, 1)
-    # Consolidate them into a daily, monthly, yearly, and full archive
-    PARAMS.set("TIMEOUT", 45)
-    test_consolidate(PARAMS, "daily")
-    test_consolidate(PARAMS, "monthly")
-    test_consolidate(PARAMS, "yearly")
-    test_consolidate(PARAMS, "full")
-    PARAMS.set("TIMEOUT", 4)
+    wait_for_healthcheck(simparams)
+    # Simulate 365 days with three kinds of attribution lists
+    # Every second of every hour: 86400 events/day, singleton add/remove
+    # Every hour of every day: add/remove 10-20 benes
+    # Every day: update a 1000-5000 member list
 
-    test_create_etl(PARAMS, 'sql/sentinel.sql', 'daily')
-    test_run_etl(PARAMS, "sentinel", {
-        "kind": "daily",
-    })
-    test_create_etl(PARAMS, 'sql/sentinel.sql', 'monthly')
-    test_run_etl(PARAMS, "sentinel", {
-        "kind": "monthly",
-    })
-    test_create_etl(PARAMS, 'sql/count-total.sql', 'full')
-    test_run_etl(PARAMS, "count-total", {
-        "kind": "full",
-    })
+    ABCD = Group(simparams, "ABCD")
+    BCDE = Group(simparams, "BCDE")
+    CDEF = Group(simparams, "CDEF")
 
-    test_create_etl(PARAMS, 'starlark/total-summary-count.star', 'daily')
-    test_run_etl(PARAMS, "total-summary-count", {
-        "kind": "daily"
-    })
+    for month in range(1, 12):
+        for day in range(1, 30):
+            print(f"{month:02d}-{day:02d}")
+            CDEF.add_or_remove_list(1000, 5000)
+            for hour in range(0, 24):
+                BCDE.add_or_remove_list(10, 20)
+                for minute in range(0, 60):
+                    for second in range(0, 2):
+                        ABCD.add_or_remove()
 
-    # pocketchange inserts data, runs a Starlark ETL,
-    # and then fetches the result to check if it is right.
-    test_pocketchange(PARAMS, 'daily')
-
-    # insert_summary tests if we can insert a summary and then
-    # read back the value we stored
-    test_insert_summary(PARAMS)
-
-    wait_for_healthcheck(PARAMS)
+    wait_for_healthcheck(simparams)
 
     print("====================")
     print("==     SUCCESS    ==")

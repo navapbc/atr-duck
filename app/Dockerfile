@@ -37,7 +37,7 @@ WORKDIR /app/api
 
 RUN --mount=type=cache,target=/go/pkg/mod \
 --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=1 go build -o its-log
+    CGO_ENABLED=1 go build -o atrduck
 # RUN go build -o its-log
 
 # The run stage
@@ -45,9 +45,9 @@ FROM public.ecr.aws/amazonlinux/amazonlinux:2023.12.20261112.0-minimal as prod
 RUN dnf install -y jq
 
 WORKDIR /app
-COPY --from=builder /app/api/its-log .
-COPY --from=builder /app/ops/containers/itslog/scripts/internal/entrypoint.bash .
+COPY --from=builder /app/api/atrduck .
+COPY --from=builder /app/ops/containers/atrduck/scripts/internal/entrypoint.bash .
 ENV PATH="/usr/local/go/bin:${PATH}"
 
-RUN chmod 755 ./its-log
+RUN chmod 755 ./atrduck
 CMD ["/app/entrypoint.bash"]
