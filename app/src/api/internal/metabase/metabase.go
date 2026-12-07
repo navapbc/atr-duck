@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/embedfs"
+	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/types"
 	_ "github.com/duckdb/duckdb-go/v2"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
@@ -31,103 +32,47 @@ type Metabase struct {
 const DUCKDB_EXTENSION = "duckdb"
 const DUCKLAKE_EXTENSION = "ducklake"
 
-var GlobalLake *Metabase
+// Open one lake for every org/AppId
+// We have to do this because we map catalogs/filesystems
+// using the AppId
+var GlobalLakes sync.Map
+var UsingLocal bool = true
 
-///////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////
-// METABASE
-///////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////
+func OpenGlobal(app types.App) (*Metabase, error) {
+	// If we call this, we're using a global database map.
+	// Therefore, we should never close things.
+	UsingLocal = false
 
-func getPath(kind MetaType) string {
-	p := "BAD_PATH"
-	switch kind {
-	case Lake:
-		p = ":memory:"
-	case Memory:
-		p = ":memory:"
-	default:
-		panic("cannot get path for invalid MetaType")
-	}
-	return p
-}
-
-func NewMetabase(kind MetaType, filename string) (*Metabase, error) {
-	return &Metabase{
-		Kind:     kind,
-		db:       nil,
-		tx:       nil,
-		path:     getPath(kind),
-		filename: filename,
-	}, nil
-}
-
-func NewMemDatabase() (*Metabase, error) {
-	return &Metabase{
-		Kind:     Memory,
-		db:       nil,
-		tx:       nil,
-		path:     getPath(Memory),
-		filename: ":memory:",
-	}, nil
-}
-
-func NewLakeDatabase(config MetaParams) (*Metabase, error) {
-	return &Metabase{
-		Kind:   Lake,
-		db:     nil,
-		tx:     nil,
-		path:   getPath(Lake),
-		config: config,
-	}, nil
-}
-
-func (M *Metabase) GetDB() *sql.DB {
-	return M.db
-}
-
-func (M *Metabase) FullFilename() string {
-	switch M.Kind {
-	case Lake:
-		return ":memory:"
-	case Memory:
-		return ":memory:"
-	default:
-		panic("cannot get filename of unknown MetabaseKind")
-	}
-
-}
-
-func (M *Metabase) CheckExists() bool {
-	full := M.FullFilename()
-	_, err := os.Stat(full)
-	// If we don't get an error, the file exists.
-	if err == nil {
-		return true
-	} else if errors.Is(err, os.ErrNotExist) {
-		return false
+	if val, ok := GlobalLakes.Load(app.AppId); ok {
+		// Is it in the map? If so, return the Metabase
+		zap.L().Debug("duck in the global lake", zap.String("appId", app.AppId))
+		m, ok := val.(*Metabase)
+		if !ok {
+			return nil, errors.New("could not typecast metabase in OpenGlobal")
+		}
+		return m, nil
 	} else {
-		// Other errors could have occurred; for example,
-		// there could be a disk error. Instead of handling everything,
-		// we'll log the error, and indicate we cannot find the file.
-		zap.L().Info("unknown error; file effectively does not exist",
-			zap.Error(err))
-		return false
+		var mb *Metabase
+		var err error
+
+		cp := &LakeParams{
+			App: app,
+		}
+		mb, err = NewLakeDatabase(cp)
+		if err != nil {
+			// ServerError(c, err, base.CouldNotInitDB)
+			return nil, err
+		}
+		err = mb.Open(OpenLake)
+		if err != nil {
+			// ServerError(c, err, base.CouldNotOpenDB)
+			return nil, err
+		}
+
+		// Store it in the map
+		GlobalLakes.Store(app.AppId, mb)
+		return mb, nil
 	}
-}
-
-func (M *Metabase) Lock(loc string) {
-	zap.L().Debug("== LOCK ==",
-		zap.String("location", loc),
-		zap.String("db", M.FullFilename()))
-	M.lock.Lock()
-}
-
-func (M *Metabase) Unlock(loc string) {
-	zap.L().Debug("== UNLOCK ==",
-		zap.String("location", loc),
-		zap.String("db", M.FullFilename()))
-	M.lock.Unlock()
 }
 
 type SchemaType int
@@ -214,16 +159,120 @@ func loadSchemas(M *Metabase, params []embedfs.EmbeddedParam, start, end int) er
 }
 
 func (M *Metabase) Close() error {
-	if M.GetDB() != nil {
-		err := M.GetDB().Close()
-		if err != nil {
-			return err
+	if UsingLocal {
+		if M.GetDB() != nil {
+			err := M.GetDB().Close()
+			if err != nil {
+				return err
+			}
+			zap.L().Info("database closed via Close()")
+		} else {
+			zap.L().Debug("not closing, DB was nil")
 		}
-		zap.L().Info("database closed via Close()")
-	} else {
-		zap.L().Debug("not closing, DB was nil")
+		return nil
 	}
 	return nil
+}
+
+///////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////
+// METABASE
+///////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////
+
+func getPath(kind MetaType) string {
+	p := "BAD_PATH"
+	switch kind {
+	case Lake:
+		p = ":memory:"
+	case Memory:
+		p = ":memory:"
+	default:
+		panic("cannot get path for invalid MetaType")
+	}
+	return p
+}
+
+func NewMetabase(kind MetaType, filename string) (*Metabase, error) {
+	return &Metabase{
+		Kind:     kind,
+		db:       nil,
+		tx:       nil,
+		path:     getPath(kind),
+		filename: filename,
+	}, nil
+}
+
+func NewMemDatabase() (*Metabase, error) {
+	return &Metabase{
+		Kind:     Memory,
+		db:       nil,
+		tx:       nil,
+		path:     getPath(Memory),
+		filename: ":memory:",
+	}, nil
+}
+
+func NewLakeDatabase(config MetaParams) (*Metabase, error) {
+	return &Metabase{
+		Kind:   Lake,
+		db:     nil,
+		tx:     nil,
+		path:   getPath(Lake),
+		config: config,
+	}, nil
+}
+
+func (M *Metabase) GetDB() *sql.DB {
+	return M.db
+}
+
+func (M *Metabase) FullFilename() string {
+	switch M.Kind {
+	case Lake:
+		return ":memory:"
+	case Memory:
+		return ":memory:"
+	default:
+		panic("cannot get filename of unknown MetabaseKind")
+	}
+
+}
+
+func (M *Metabase) CheckExists() bool {
+	full := M.FullFilename()
+	_, err := os.Stat(full)
+	// If we don't get an error, the file exists.
+	if err == nil {
+		return true
+	} else if errors.Is(err, os.ErrNotExist) {
+		return false
+	} else {
+		// Other errors could have occurred; for example,
+		// there could be a disk error. Instead of handling everything,
+		// we'll log the error, and indicate we cannot find the file.
+		zap.L().Info("unknown error; file effectively does not exist",
+			zap.Error(err))
+		return false
+	}
+}
+
+func (M *Metabase) Lock(loc string) {
+	if UsingLocal {
+		zap.L().Debug("== LOCK ==",
+			zap.String("location", loc),
+			zap.String("db", M.FullFilename()))
+		M.lock.Lock()
+	}
+}
+
+func (M *Metabase) Unlock(loc string) {
+	if UsingLocal {
+		zap.L().Debug("== UNLOCK ==",
+			zap.String("location", loc),
+			zap.String("db", M.FullFilename()))
+		M.lock.Unlock()
+	}
 }
 
 func (M *Metabase) Flush() error {
@@ -238,18 +287,18 @@ func (M *Metabase) Flush() error {
 	return nil
 }
 
-func (M *Metabase) Delete() error {
-	M.Close()
-	err := os.Remove(M.FullFilename())
-	if err != nil {
-		zap.L().Error("could not delete",
-			zap.String("filename", M.FullFilename()))
-		return err
-	}
+// func (M *Metabase) Delete() error {
+// 	M.Close()
+// 	err := os.Remove(M.FullFilename())
+// 	if err != nil {
+// 		zap.L().Error("could not delete",
+// 			zap.String("filename", M.FullFilename()))
+// 		return err
+// 	}
 
-	if M.CheckExists() {
-		return errors.New("failed to delete database")
-	}
+// 	if M.CheckExists() {
+// 		return errors.New("failed to delete database")
+// 	}
 
-	return nil
-}
+// 	return nil
+// }

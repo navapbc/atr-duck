@@ -105,7 +105,11 @@ func (im *Metabase) Exec(theSql string, params []embedfs.EmbeddedParam) (sql.Res
 			}
 		}
 	}
-	im.Flush()
+	// 20261207 DUCKLAKE QUESTION
+	// When using DuckDB, it make sense to flush, because that sent
+	// writes to the filesystem. In DuckLake, it has different meanings.
+	// Commenting out this flush for now.
+	// im.Flush()
 	im.Unlock("Exec")
 
 	// Returns the last result of a set of queries

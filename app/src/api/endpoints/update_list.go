@@ -68,9 +68,9 @@ func ListUpdate(c *gin.Context, source ListUpdateSource) {
 		AppId: base.GetOrPanic(c, constants.ITSLOG_APPID),
 		KeyId: base.GetOrPanic(c, constants.ITSLOG_KEYID),
 	}
-	mb, err := GetLake(app)
+	mb, err, errMsg := Boilerplate(app)
 	if err != nil {
-		ServerError(c, err, base.CouldNotGetDuckLake)
+		ServerError(c, err, errMsg)
 	}
 	defer mb.Close()
 

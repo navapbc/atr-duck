@@ -26,7 +26,7 @@ func CreateGroup(c *gin.Context) {
 		KeyId: base.GetOrPanic(c, constants.ITSLOG_KEYID),
 	}
 	mb, err, baseError := Boilerplate(app)
-	if baseError != base.NoError {
+	if err != nil {
 		ServerError(c, err, baseError)
 		return
 	}

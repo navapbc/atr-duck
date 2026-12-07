@@ -8,6 +8,7 @@ import (
 
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/base"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/constants"
+	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/metabase"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/types"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-contrib/pprof"
@@ -53,6 +54,9 @@ func Serve(params types.ServeParams) {
 	// Start the snapshot timeout cache
 	go snapshotCache.Start()
 	defer snapshotCache.Stop()
+
+	// Use a global reference to databases
+	metabase.UsingLocal = false
 
 	_ = engine.Run(fmt.Sprintf("%s:%s", host, port))
 }

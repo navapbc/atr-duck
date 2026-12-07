@@ -34,14 +34,9 @@ func DeleteMember(c *gin.Context) {
 	cp := &metabase.LakeParams{
 		App: app,
 	}
-	mb, err := metabase.NewLakeDatabase(cp)
+	mb, err, errMsg := Boilerplate(app)
 	if err != nil {
-		ServerError(c, err, base.CouldNotInitDB)
-		return
-	}
-	err = mb.Open(metabase.OpenLake)
-	if err != nil {
-		ServerError(c, err, base.CouldNotOpenDB)
+		ServerError(c, err, errMsg)
 		return
 	}
 	defer mb.Close()
