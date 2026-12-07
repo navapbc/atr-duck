@@ -2,7 +2,7 @@ services:
   atrduck:
     image: atrduck-api
     command: /app/entrypoint.bash
-    attach: true
+    attach: false
     stdin_open: true
     tty: true
     ports:
@@ -10,9 +10,12 @@ services:
     # deploy:
     #   replicas: 2
     volumes:
-      - ${HOME}/.atrduck/data:/data
-      - ${HOME}/.atrduck/archive:/archive
-      - ${HOME}/.atrduck/export:/export
+      - ${HOME}/.atrduck/data:/data:rw
+      - ${HOME}/.atrduck/archive:/archive:rw
+      - ${HOME}/.atrduck/export:/export:rw
+      - ${HOME}/.atrduck/duck-home:/duck-home:rw
+      - ${HOME}/.atrduck/duck-tmp:/duck-tmp:rw
+
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8888/v1/health"]
       interval: 300s
@@ -77,5 +80,3 @@ services:
       timeout: 5s
       retries: 5
 
-volumes:
-  pgdata:

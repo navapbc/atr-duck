@@ -28,6 +28,8 @@ const (
 	CouldNotCreateGroup
 	RequireAsyncHeader
 	IncorrectJobId
+	FailedToCheckpoint
+	CouldNotModifyMany
 )
 
 func (s ErrorMessage) String() string {
@@ -76,6 +78,10 @@ func (s ErrorMessage) String() string {
 		return `"prefer" header must be "respond-async"`
 	case IncorrectJobId:
 		return "incorrect job id"
+	case FailedToCheckpoint:
+		return "failed to checkpoint"
+	case CouldNotModifyMany:
+		return "could not modify many rows"
 	default:
 		return "guru meditation error " + uuid.NewV4().String()
 	}

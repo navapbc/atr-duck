@@ -44,13 +44,13 @@ func DeleteMember(c *gin.Context) {
 		ServerError(c, err, base.CouldNotOpenDB)
 		return
 	}
+	defer mb.Close()
 
 	res, err := mb.Exec(embedfs.EmbeddedEndpoints.GetOrPanic("delete_member"),
 		[]embedfs.EmbeddedParam{
 			{Name: "groupId", Value: groupId, Type: embedfs.EmbeddedString},
 			{Name: "memberId", Value: dmb.MemberId, Type: embedfs.EmbeddedString},
 		})
-	mb.Close()
 	if err != nil {
 		ServerError(c, err, base.CouldNotDeleteMember)
 		return
@@ -65,6 +65,11 @@ func DeleteMember(c *gin.Context) {
 		}
 	} else {
 		count = -1
+	}
+
+	err = Checkpoint(app, mb)
+	if err != nil {
+		ServerError(c, err, base.FailedToCheckpoint)
 	}
 
 	GenericResponse(c, "members removed", types.M{

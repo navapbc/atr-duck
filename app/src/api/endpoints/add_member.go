@@ -58,6 +58,12 @@ func AddMember(c *gin.Context) {
 	}
 	mb.EndTransaction()
 
+	err = Checkpoint(app, mb)
+	if err != nil {
+		ServerError(c, err, base.FailedToCheckpoint)
+		return
+	}
+
 	GenericResponse(c, "member added", types.M{
 		"id":       app.AppId,
 		"memberId": amb.MemberId,

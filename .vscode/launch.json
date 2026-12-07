@@ -27,6 +27,8 @@
                 "ATRDUCK_PROXIES_TRUSTED": "TBD",
                 "ATRDUCK_STORAGE_PATH": "${userHome}/.atrduck/data",
                 "ATRDUCK_EXPORT_PATH": "${userHome}/.atrduck/export",
+                "ATRDUCK_DUCK_HOME": "${userHome}/.atrduck/duck-home",
+                "ATRDUCK_DUCK_TEMP": "${userHome}/.atrduck/duck-temp",
                 "ATRDUCK_LAKES": "abcd,bcde",
                 "ATRDUCK_POSTGRES_CATALOG": "catalog",
                 "ATRDUCK_POSTGRES_USER": "postgres",

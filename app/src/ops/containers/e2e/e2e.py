@@ -1,4 +1,6 @@
 import click
+from more_itertools import batched
+
 import sys
 from pathlib import Path
 import random
@@ -29,10 +31,16 @@ class Group:
     members = []
     groupId = None
     org = None
+    key = None
 
     def __init__(self, params, org):
+        print(f"init {org}")
         self.params = params
         self.org = org
+        for key in ["ABCD", "BCDE", "CDEF"]:
+            if key in org:
+                self.key = key
+        print(f"key: {self.key}")
         self.create_group()
         bene = random_bene_id()
         self.add_member(bene)
@@ -41,7 +49,7 @@ class Group:
         url = f'{self.params.base()}/v1/Group'
         res: requests.Response = self.params.session().post(url,
                                                             headers=self.params.headers(
-                                                                self.org),
+                                                                self.key),
                                                             json={
                                                                 "group_name": self.org,
                                                             },
@@ -62,7 +70,7 @@ class Group:
         }
         res: requests.Response = self.params.session().post(url,
                                                             headers=self.params.headers(
-                                                                self.org),
+                                                                self.key),
                                                             json=body,
                                                             timeout=self.params.get("TIMEOUT"))
         if res.status_code > 200:
@@ -78,7 +86,7 @@ class Group:
             }
             res: requests.Response = self.params.session().post(url,
                                                                 headers=self.params.headers(
-                                                                    self.org),
+                                                                    self.key),
                                                                 json=body,
                                                                 timeout=self.params.get("TIMEOUT"))
             if res.status_code > 200:
@@ -118,14 +126,58 @@ class Group:
                 "providerReference": f"Provider/provider-{rand_provider_number:06d}",
                 "members": list_of_benes,
             }
-            res: requests.Response = self.params.session().put(url,
-                                                               headers=self.params.headers(
-                                                                   self.org),
-                                                               json=body,
-                                                               timeout=len(list_of_benes))
+
+            choice = random.choice(["put", "patch", "delete"])
+            if choice == "put":
+                method = self.params.session().put
+            elif choice == "patch":
+                method = self.params.session().patch
+            elif choice == "delete":
+                method = self.params.session().delete
+            else:
+                print("no method selected; exiting")
+                sys.exit()
+            res: requests.Response = method(url,
+                                            headers=self.params.headers(
+                                                self.key),
+                                            json=body,
+                                            timeout=len(list_of_benes))
+
             if res.status_code > 200:
                 print("add_or_remove_list failed", res.text)
                 sys.exit()
+
+    def preload(self, N, chunksize):
+        total = 0
+        while total <= N:
+            members = [{
+                "entity": {
+                    "reference": f"Patient/p-{bene:07d}",
+                    "display": f"bene-{bene:07d}"
+                },
+                "period": {
+                    "start": "2022-03-03T00:00:00Z",
+                    "end": "2025-01-05T00:00:00Z"
+                }
+            } for bene in range(chunksize)]
+            print(f"preloading {total} of {N}")
+            url = f'{self.params.base()}/v1/Group/{self.groupId}'
+            rand_provider_number = random.randint(0, 1000)
+            body = {
+                "providerNpi": f"NPI/npi-{rand_provider_number:06d}",
+                "providerReference": f"Provider/provider-{rand_provider_number:06d}",
+                "members": members,
+            }
+            method = self.params.session().patch
+            res: requests.Response = method(url,
+                                            headers=self.params.headers(
+                                                self.key),
+                                            json=body,
+                                            timeout=len(members))
+            if res.status_code > 200:
+                print("preload failed", res.text)
+                sys.exit()
+            total += chunksize
 
 
 @click.command()
@@ -145,15 +197,62 @@ def main(env):
     BCDE = Group(simparams, "BCDE")
     CDEF = Group(simparams, "CDEF")
 
-    for month in range(1, 12):
+    ABCD_DAILY_GROUPS = [
+        (Group(simparams, f"ABCD-L-{n}"), 100_000, 10_000)
+        for
+        n
+        in
+        range(10)
+    ] + [
+        (Group(simparams, f"ABCD-XL-1"), 10_000_000, 10_000)
+    ]
+
+    BCDE_MONTHLY_GROUPS = [
+        (Group(simparams, f"BCDE-L-{n}"), 1_000_000, 10_000)
+        for
+        n
+        in
+        range(2)
+    ]
+
+    BCDE_DAILY_GROUPS = [
+        (Group(simparams, f"BCDE-M-{n}"), 100_000, 10_000)
+        for
+        n
+        in
+        range(10)
+    ]
+
+    BCDE_HOURLY_GROUPS = [
+        (Group(simparams, f"BCDE-S-{n}"), 10_000, 1_000)
+        for
+        n
+        in
+        range(5)
+    ]
+
+    for group in ABCD_DAILY_GROUPS + BCDE_DAILY_GROUPS + BCDE_MONTHLY_GROUPS:
+        print(f"preloading {group[0].org}")
+        group[0].preload(group[1], group[2])
+
+    # print("preloading ABCD")
+    # ABCD.preload(1_000_000, 10_000)
+    # print("preloading BCDE")
+    # BCDE.preload(100_000, 10_000)
+
+    for month in range(1, 2):
+        # Every month, the big BCDE groups get hit
+        for group in BCDE_MONTHLY_GROUPS:
+            group[0].add_or_remove_list(1000, 5000)
         for day in range(1, 30):
             print(f"{month:02d}-{day:02d}")
-            CDEF.add_or_remove_list(1000, 5000)
+            # Every day, a lot of lists get hit
+            for group in ABCD_DAILY_GROUPS + BCDE_DAILY_GROUPS:
+                group[0].add_or_remove_list(100, 500)
             for hour in range(0, 24):
-                BCDE.add_or_remove_list(10, 20)
-                for minute in range(0, 60):
-                    for second in range(0, 2):
-                        ABCD.add_or_remove()
+                print(f"{month:02d}-{day:02d} {hour:02d}:00")
+                for group in BCDE_HOURLY_GROUPS:
+                    group[0].add_or_remove_list(10, 50)
 
     wait_for_healthcheck(simparams)
 

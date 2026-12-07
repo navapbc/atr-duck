@@ -161,6 +161,8 @@ func (M *Metabase) Open(mode MetabaseOpenMode) error {
 			{Name: "pgCatalog", Value: catalog, Type: embedfs.EmbeddedString},
 			{Name: "appId", Value: appId, Type: embedfs.EmbeddedString},
 			{Name: "dataPath", Value: path.Join(viper.GetString("storage.path"), appId), Type: embedfs.EmbeddedString},
+			{Name: "duckTemp", Value: path.Join(viper.GetString("duck.temp"), appId), Type: embedfs.EmbeddedString},
+			{Name: "duckHome", Value: path.Join(viper.GetString("duck.home"), appId), Type: embedfs.EmbeddedString},
 		}
 		if _, ok := created.Load(appId); !ok {
 			// FIXME: magic integers

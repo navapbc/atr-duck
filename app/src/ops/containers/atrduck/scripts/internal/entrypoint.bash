@@ -46,7 +46,8 @@ export ATRDUCK_POSTGRES_CATALOG="catalog"
 export ATRDUCK_POSTGRES_USER="postgres"
 export ATRDUCK_POSTGRES_PASSWORD="postgres"
 export ATRDUCK_POSTGRES_HOST="db"
-
+export ATRDUCK_DUCK_HOME="/duck-home",
+export ATRDUCK_DUCK_TEMP="/duck-temp",
 
 uuid=$(cat /proc/sys/kernel/random/uuid)
 echo "ITSLOG UUID: ${uuid}"
