@@ -2,7 +2,7 @@ services:
   atrduck:
     image: atrduck-api
     command: /app/entrypoint.bash
-    attach: false
+    attach: true
     stdin_open: true
     tty: true
     ports:

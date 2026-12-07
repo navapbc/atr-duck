@@ -173,10 +173,10 @@ func ListUpdate(c *gin.Context, source ListUpdateSource) {
 		}
 	}
 
-	if source == ListUpdateBulkAdd || source == ListUpdateBulkDelete {
+	if source == ListUpdateBulkAdd || source == ListUpdateBulkDelete || source == ListUpdateReplaceWholesale {
 		sql := "FAIL"
 		switch source {
-		case ListUpdateBulkAdd:
+		case ListUpdateBulkAdd, ListUpdateReplaceWholesale:
 			sql = "add_many_members"
 		case ListUpdateBulkDelete:
 			sql = "delete_many_members"

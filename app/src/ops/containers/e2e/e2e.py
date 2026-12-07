@@ -21,9 +21,10 @@ def random_date():
 
 
 def random_bene_id():
-    name = fake.name()
-    name = name.replace(" ", "-")
-    return name.lower()
+    # name = fake.name()
+    # name = name.replace(" ", "-")
+    # return name.lower()
+    return f"-42{random.randint(0, 30_000_000):08d}"
 
 
 class Group:
@@ -120,7 +121,7 @@ class Group:
                 }
                 list_of_benes.append(member)
             url = f'{self.params.base()}/v1/Group/{self.groupId}'
-            rand_provider_number = random.randint(0, 999999)
+            rand_provider_number = random.randint(0, 1000)
             body = {
                 "providerNpi": f"NPI/npi-{rand_provider_number:06d}",
                 "providerReference": f"Provider/provider-{rand_provider_number:06d}",
@@ -180,6 +181,48 @@ class Group:
             total += chunksize
 
 
+def scenario(simparams, scaling):
+    ABCD_DAILY_GROUPS = [
+        (Group(simparams, f"ABCD-L-{n}"), 100*scaling, 10*scaling)
+        for
+        n
+        in
+        range(10)
+    ] + [
+        (Group(simparams, f"ABCD-XL-1"), 3_000*scaling, 10*scaling)
+    ]
+
+    BCDE_MONTHLY_GROUPS = [
+        (Group(simparams, f"BCDE-L-{n}"), 1_000*scaling, 10*scaling)
+        for
+        n
+        in
+        range(2)
+    ]
+
+    BCDE_DAILY_GROUPS = [
+        (Group(simparams, f"BCDE-M-{n}"), 100*scaling, 10*scaling)
+        for
+        n
+        in
+        range(10)
+    ]
+
+    BCDE_HOURLY_GROUPS = [
+        (Group(simparams, f"BCDE-S-{n}"), 10*scaling, 1*scaling)
+        for
+        n
+        in
+        range(5)
+    ]
+
+    for group in ABCD_DAILY_GROUPS + BCDE_DAILY_GROUPS + BCDE_MONTHLY_GROUPS:
+        print(f"preloading {group[0].org}")
+        group[0].preload(group[1], group[2])
+
+    return BCDE_MONTHLY_GROUPS, ABCD_DAILY_GROUPS + BCDE_DAILY_GROUPS, BCDE_HOURLY_GROUPS
+
+
 @click.command()
 @click.option('--env', default="config-local.json", help='Local env')
 def main(env):
@@ -193,65 +236,23 @@ def main(env):
     # Every hour of every day: add/remove 10-20 benes
     # Every day: update a 1000-5000 member list
 
-    ABCD = Group(simparams, "ABCD")
-    BCDE = Group(simparams, "BCDE")
-    CDEF = Group(simparams, "CDEF")
-
-    ABCD_DAILY_GROUPS = [
-        (Group(simparams, f"ABCD-L-{n}"), 100_000, 10_000)
-        for
-        n
-        in
-        range(10)
-    ] + [
-        (Group(simparams, f"ABCD-XL-1"), 10_000_000, 10_000)
-    ]
-
-    BCDE_MONTHLY_GROUPS = [
-        (Group(simparams, f"BCDE-L-{n}"), 1_000_000, 10_000)
-        for
-        n
-        in
-        range(2)
-    ]
-
-    BCDE_DAILY_GROUPS = [
-        (Group(simparams, f"BCDE-M-{n}"), 100_000, 10_000)
-        for
-        n
-        in
-        range(10)
-    ]
-
-    BCDE_HOURLY_GROUPS = [
-        (Group(simparams, f"BCDE-S-{n}"), 10_000, 1_000)
-        for
-        n
-        in
-        range(5)
-    ]
-
-    for group in ABCD_DAILY_GROUPS + BCDE_DAILY_GROUPS + BCDE_MONTHLY_GROUPS:
-        print(f"preloading {group[0].org}")
-        group[0].preload(group[1], group[2])
-
-    # print("preloading ABCD")
-    # ABCD.preload(1_000_000, 10_000)
-    # print("preloading BCDE")
-    # BCDE.preload(100_000, 10_000)
+    # monthly, daily, hourly = full_scenario(simparams)
+    # scaling can be 1, 10, 100, or 1000.
+    # 1000 will give 1-3M member groups, 10K benes loaded at a time.
+    monthly, daily, hourly = scenario(simparams, 100)
 
     for month in range(1, 2):
         # Every month, the big BCDE groups get hit
-        for group in BCDE_MONTHLY_GROUPS:
+        for group in monthly:
             group[0].add_or_remove_list(1000, 5000)
         for day in range(1, 30):
             print(f"{month:02d}-{day:02d}")
             # Every day, a lot of lists get hit
-            for group in ABCD_DAILY_GROUPS + BCDE_DAILY_GROUPS:
+            for group in daily:
                 group[0].add_or_remove_list(100, 500)
             for hour in range(0, 24):
                 print(f"{month:02d}-{day:02d} {hour:02d}:00")
-                for group in BCDE_HOURLY_GROUPS:
+                for group in hourly:
                     group[0].add_or_remove_list(10, 50)
 
     wait_for_healthcheck(simparams)
