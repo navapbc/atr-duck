@@ -3,6 +3,8 @@ package endpoints
 import (
 	"fmt"
 	"log"
+	"net/http"
+	_ "net/http/pprof"
 	"strings"
 	"time"
 
@@ -11,7 +13,6 @@ import (
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/metabase"
 	"github.com/CMSgov/cdap/terraform/services/121-its-log/app/src/api/internal/types"
 	"github.com/gin-contrib/cors"
-	"github.com/gin-contrib/pprof"
 	ginzap "github.com/gin-contrib/zap"
 	"github.com/gin-gonic/gin"
 	"github.com/jellydator/ttlcache/v3"
@@ -35,7 +36,9 @@ func SetupRouter(params types.ServeParams) *gin.Engine {
 
 	engine := PourGin()
 	if params.Mode == "debug" {
-		pprof.Register(engine, "dev/pprof")
+		go func() {
+			log.Println(http.ListenAndServe("0.0.0.0:6060", nil))
+		}()
 	}
 
 	return engine

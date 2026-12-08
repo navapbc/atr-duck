@@ -38,7 +38,7 @@ func AddMember(c *gin.Context) {
 	}
 	defer mb.Close()
 
-	mb.BeginTransaction()
+	// mb.BeginTransaction()
 	_, err = mb.Exec(embedfs.EmbeddedEndpoints.GetOrPanic("add_member"),
 		[]embedfs.EmbeddedParam{
 			{Name: "appId", Value: app.AppId, Type: embedfs.EmbeddedString},
@@ -52,11 +52,11 @@ func AddMember(c *gin.Context) {
 			{Name: "periodEnd", Value: amb.PeriodEnd, Type: embedfs.EmbeddedTime},
 		})
 	if err != nil {
-		mb.RollbackTransaction()
+		// mb.RollbackTransaction()
 		ServerError(c, err, base.CouldNotInsertMember)
 		return
 	}
-	mb.EndTransaction()
+	// mb.EndTransaction()
 
 	err = Checkpoint(app, mb)
 	if err != nil {

@@ -258,21 +258,17 @@ func (M *Metabase) CheckExists() bool {
 }
 
 func (M *Metabase) Lock(loc string) {
-	if UsingLocal {
-		zap.L().Debug("== LOCK ==",
-			zap.String("location", loc),
-			zap.String("db", M.FullFilename()))
-		M.lock.Lock()
-	}
+	zap.L().Debug("== LOCK ==",
+		zap.String("location", loc),
+		zap.String("db", M.FullFilename()))
+	M.lock.Lock()
 }
 
 func (M *Metabase) Unlock(loc string) {
-	if UsingLocal {
-		zap.L().Debug("== UNLOCK ==",
-			zap.String("location", loc),
-			zap.String("db", M.FullFilename()))
-		M.lock.Unlock()
-	}
+	zap.L().Debug("== UNLOCK ==",
+		zap.String("location", loc),
+		zap.String("db", M.FullFilename()))
+	M.lock.Unlock()
 }
 
 func (M *Metabase) Flush() error {

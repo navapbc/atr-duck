@@ -128,7 +128,10 @@ class Group:
                 "members": list_of_benes,
             }
 
-            choice = random.choice(["put", "patch", "delete"])
+            # Don't use PUT; it deletes the list and replaces it
+            # This could shrink lists and change some of the evaluation of performance
+            # on really alrge lists.
+            choice = random.choice(["patch", "delete"])
             if choice == "put":
                 method = self.params.session().put
             elif choice == "patch":
@@ -189,7 +192,8 @@ def scenario(simparams, scaling):
         in
         range(10)
     ] + [
-        (Group(simparams, f"ABCD-XL-1"), 3_000*scaling, 10*scaling)
+        (Group(simparams, f"ABCD-XL-1"), 3_000*scaling, 10*scaling),
+        (Group(simparams, f"ABCD-XL-2"), 10_000*scaling, 10*scaling)
     ]
 
     BCDE_MONTHLY_GROUPS = [
@@ -216,11 +220,18 @@ def scenario(simparams, scaling):
         range(5)
     ]
 
+    BY_THE_MINUTE = [
+        (Group(simparams, f"CDEF-S-1"), 10*scaling, 1*scaling)
+    ]
+
     for group in ABCD_DAILY_GROUPS + BCDE_DAILY_GROUPS + BCDE_MONTHLY_GROUPS:
         print(f"preloading {group[0].org}")
         group[0].preload(group[1], group[2])
 
-    return BCDE_MONTHLY_GROUPS, ABCD_DAILY_GROUPS + BCDE_DAILY_GROUPS, BCDE_HOURLY_GROUPS
+    return BCDE_MONTHLY_GROUPS, ABCD_DAILY_GROUPS + BCDE_DAILY_GROUPS, BCDE_HOURLY_GROUPS, BY_THE_MINUTE
+
+
+SCALING_FACTOR = [1, 10, 100, 1000][3]
 
 
 @click.command()
@@ -239,13 +250,13 @@ def main(env):
     # monthly, daily, hourly = full_scenario(simparams)
     # scaling can be 1, 10, 100, or 1000.
     # 1000 will give 1-3M member groups, 10K benes loaded at a time.
-    monthly, daily, hourly = scenario(simparams, 100)
+    monthly, daily, hourly, by_the_minute = scenario(simparams, SCALING_FACTOR)
 
-    for month in range(1, 2):
+    for month in range(1, 7):
         # Every month, the big BCDE groups get hit
         for group in monthly:
             group[0].add_or_remove_list(1000, 5000)
-        for day in range(1, 30):
+        for day in range(1, 31):
             print(f"{month:02d}-{day:02d}")
             # Every day, a lot of lists get hit
             for group in daily:
@@ -254,6 +265,9 @@ def main(env):
                 print(f"{month:02d}-{day:02d} {hour:02d}:00")
                 for group in hourly:
                     group[0].add_or_remove_list(10, 50)
+                # for _ in range(60):
+                #     for group in by_the_minute:
+                #         group[0].add_or_remove()
 
     wait_for_healthcheck(simparams)
 
